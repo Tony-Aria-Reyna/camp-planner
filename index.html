@@ -143,6 +143,7 @@
   .snip { border:1px solid var(--line); border-radius:4px; padding:4px; background:#fff; } .snip img { width:100%; display:block; border-radius:3px; cursor:pointer; }
   .snip input, .snip select { margin-top:4px; font-size:12px; padding:5px; min-height:34px; }
   .groc label { display:flex; gap:8px; align-items:flex-start; padding:5px 2px; border-bottom:1px solid #f0ebe0; font-size:13px; } .groc label.done span { text-decoration:line-through; color:#999; } .groc small { display:block; color:#888; font-size:11px; }
+  .groc .shx { flex:0 0 auto; margin-left:auto; border:none; background:none; color:#aaa; font-size:15px; min-width:36px; min-height:32px; cursor:pointer; align-self:center; } .groc .shx:hover { color:var(--red); }
   .groc h4 { margin:10px 0 2px; font-size:12px; text-transform:uppercase; color:var(--brown,#8A5E00); }
   #rpick { display:none; position:fixed; inset:0; background:rgba(37,41,46,.75); z-index:6000; align-items:center; justify-content:center; padding:10px; }
   #rpick.show { display:flex; }
@@ -2982,19 +2983,102 @@ function cumDist(path){ const d=[0]; for(let i=1;i<path.length;i++) d.push(d[i-1
 function routeLen(r){ const d=cumDist(pathOf(r)); return d[d.length-1]||0; }
 function sampleAt(path, d, t){ let j=0; while(j<d.length-2 && d[j+1]<t) j++; const f=d[j+1]>d[j]?Math.min(1,Math.max(0,(t-d[j])/(d[j+1]-d[j]))):0; return [path[j][0]+(path[j+1][0]-path[j][0])*f, path[j][1]+(path[j+1][1]-path[j][1])*f]; }
 function samplePts(path, n){ const d=cumDist(path), tot=d[d.length-1], step=tot/(n-1), pts=[]; for(let k=0;k<n;k++) pts.push(sampleAt(path,d,k*step)); return {pts, step, tot}; }
-async function routeSeg(a,b,m){
+async function osrmSeg(a,b,m){
   const j=await getJSON((ROUTERS[m]||ROUTERS.walk)+a[1]+','+a[0]+';'+b[1]+','+b[0]+'?overview=full&geometries=geojson', null, 15000);
   const rt=j.routes&&j.routes[0]; if(!rt||!rt.geometry||!rt.geometry.coordinates.length) throw new Error('no path');
-  const c=rt.geometry.coordinates.map(x=>[rr(x[1]),rr(x[0])]);
+  return rt.geometry.coordinates.map(x=>[rr(x[1]),rr(x[0])]); }
+const padEnds=(c,a,b)=>{ c=c.slice(); if(ll2(c[0],a)>5) c.unshift(a); if(ll2(c[c.length-1],b)>5) c.push(b); return c; };
+async function routeSeg(a,b,m){
+  let c=null, err=null; try{ c=await osrmSeg(a,b,m); }catch(e){ err=e; }
+  const straight=ll2(a,b), off=c?Math.max(ll2(c[0],a), ll2(c[c.length-1],b)):Infinity, len=c?cumDist(c).pop():Infinity, detour=!!c && len>straight*2.5 && len>straight+400;
+  // The router moved a tap well off where it was made, or took the long way round — usually a track it won't use (closed, private, or no bikes),
+  // or one OpenStreetMap doesn't have. Follow the line on the LINZ map instead.
+  if((off>30 || detour) && straight<6000){ try{ await netLoad(a,b); const L=netPath(a,b);
+    if(L){ const lOff=Math.max(L.snapA, L.snapB), lLen=cumDist(L.path).pop(); if(lOff+5<off || (detour && lOff<=40 && lLen<len*0.7)){ const out=padEnds(L.path,a,b);
+      if(L.closed.length){ out.closed=L.closed; out.why='linz'; } else if((off>100 || detour || !c) && L.tracks.length){ out.closed=L.tracks; out.why='osm'; }
+      return out; } } }catch(e){} }
+  if(!c) throw err||new Error('no path');
   // a tap far from any track: keep a straight line rather than a long detour by road
-  if(ll2(c[0],a)>250 || ll2(c[c.length-1],b)>250) throw new Error('no track nearby');
-  if(ll2(c[0],a)>5) c.unshift(a); if(ll2(c[c.length-1],b)>5) c.push(b);
-  return c;
+  if(off>250) throw new Error('no track nearby');
+  return padEnds(c,a,b);
 }
+// ----- following the tracks you can see: the LINZ topographic map's own track and road lines, read from its vector tiles -----
+// The same tiles the LINZ street map and the aerial names use (cached with saved maps, so this works offline too).
+const NET={tiles:new Set(), nodes:new Map(), adj:new Map(), feats:[], loose:[]};
+const NZ=15, NEXT=4096, NWORLD=NEXT*Math.pow(2,NZ), NET_SKIP=/^(rail|aerodrome|raceway|runway|taxiway|ferry|platform)$/;
+const n2ll=(wx,wy)=>{ const n=Math.PI*(1-2*wy/NWORLD); return [Math.atan(Math.sinh(n))*180/Math.PI, wx/NWORLD*360-180]; };
+const ll2t=(lat,lon)=>{ const n=Math.pow(2,NZ), r=lat*Math.PI/180; return [Math.floor((lon+180)/360*n), Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };
+// a small reader for Mapbox vector tiles: the line features of one layer, in whole-world tile units
+function mvtLines(buf, tx, ty, want){
+  const b=new Uint8Array(buf), td=new TextDecoder(), out=[]; let p=0;
+  const vint=()=>{ let r=0, m=1, c; do{ c=b[p++]; r+=(c&0x7f)*m; m*=128; }while(c&0x80 && p<b.length); return r; };
+  const skip=wt=>{ if(wt===0) vint(); else if(wt===1) p+=8; else if(wt===2){ const l=vint(); p+=l; } else if(wt===5) p+=4; else throw new Error('bad tile'); };
+  const txt=()=>{ const l=vint(), v=td.decode(b.subarray(p,p+l)); p+=l; return v; };
+  while(p<b.length){ const tag=vint(), f=tag>>3, wt=tag&7; if(f!==3 || wt!==2){ skip(wt); continue; }
+    const end=vint()+p; let name='', ext=4096; const keys=[], vals=[], feats=[];
+    while(p<end){ const t2=vint(), f2=t2>>3, w2=t2&7;
+      if(f2===1 && w2===2) name=txt();
+      else if(f2===3 && w2===2) keys.push(txt());
+      else if(f2===4 && w2===2){ const e=vint()+p; let v=null; while(p<e){ const t3=vint(), f3=t3>>3, w3=t3&7; if(f3===1 && w3===2) v=txt(); else if(f3===7 && w3===0) v=!!vint(); else if((f3===4||f3===5) && w3===0) v=vint(); else if(f3===6 && w3===0){ const z=vint(); v=z%2?-(z+1)/2:z/2; } else skip(w3); } vals.push(v); }
+      else if(f2===2 && w2===2){ const e=vint()+p, ft={tags:[], type:0, geom:[]}; while(p<e){ const t3=vint(), f3=t3>>3, w3=t3&7; if((f3===2||f3===4) && w3===2){ const e3=vint()+p, arr=f3===2?ft.tags:ft.geom; while(p<e3) arr.push(vint()); } else if(f3===3 && w3===0) ft.type=vint(); else skip(w3); } feats.push(ft); }
+      else if(f2===5 && w2===0) ext=vint();
+      else skip(w2); }
+    p=end; if(name!==want) continue;
+    const sc=NEXT/ext;
+    feats.forEach(ft=>{ if(ft.type!==2) return; const props={}; for(let k=0;k+1<ft.tags.length;k+=2) props[keys[ft.tags[k]]]=vals[ft.tags[k+1]];
+      const lines=[], g=ft.geom; let x=0, y=0, cur=null, k=0;
+      while(k<g.length){ const ci=g[k++], id=ci&7, cnt=ci>>3; if(id===7) continue;
+        for(let m=0;m<cnt && k+1<g.length;m++){ const dx=g[k++], dy=g[k++]; x+=(dx>>>1)^-(dx&1); y+=(dy>>>1)^-(dy&1); const lx=Math.round(x*sc), ly=Math.round(y*sc), pt=[tx*NEXT+lx, ty*NEXT+ly, lx<0||ly<0||lx>NEXT||ly>NEXT]; if(id===1){ cur=[pt]; lines.push(cur); } else if(cur) cur.push(pt); } }
+      out.push({props, lines}); }); }
+  return out; }
+async function netLoad(a,b){
+  const pad=0.004, [x0,y0]=ll2t(Math.max(a[0],b[0])+pad, Math.min(a[1],b[1])-pad), [x1,y1]=ll2t(Math.min(a[0],b[0])-pad, Math.max(a[1],b[1])+pad), need=[];
+  for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) if(!NET.tiles.has(x+'/'+y)) need.push([x,y]);
+  if(need.length>36) throw new Error('too far'); if(!need.length) return;
+  for(const [x,y] of need){ let buf=null; try{ const {blob}=await lzRes('tiles/'+VSET+'/WebMercatorQuad/'+NZ+'/'+x+'/'+y+'.pbf'); buf=await blob.arrayBuffer(); }catch(e){ continue; }
+    NET.tiles.add(x+'/'+y); if(!buf || !buf.byteLength) continue;
+    let feats=[]; try{ feats=mvtLines(buf, x, y, 'streets'); }catch(e){ continue; }
+    feats.forEach(({props, lines})=>{ if(NET_SKIP.test(props.kind||'')) return;
+      const fi=NET.feats.push({n:props.name||'', track:props.kind==='track', closed:/closed/i.test(props.subclass||'')||/\bclosed\b/i.test(props.name||'')})-1;
+      lines.forEach(ln=>{ for(let i=0;i<ln.length;i++){ const k=ln[i][0]+','+ln[i][1]; if(!NET.nodes.has(k)) NET.nodes.set(k, n2ll(ln[i][0], ln[i][1]));
+          if(i>0){ const k0=ln[i-1][0]+','+ln[i-1][1]; if(k0===k) continue; const d=ll2(NET.nodes.get(k0), NET.nodes.get(k)); if(!NET.adj.has(k0)) NET.adj.set(k0,[]); if(!NET.adj.has(k)) NET.adj.set(k,[]); NET.adj.get(k0).push([k,d,fi]); NET.adj.get(k).push([k0,d,fi]); } }
+        // a line cut at the tile's edge: join it to the same line in the next tile
+        [ln[0], ln[ln.length-1]].forEach(pt=>{ if(pt[2]) NET.loose.push([pt[0]+','+pt[1], fi]); }); }); }); }
+  NET.loose=NET.loose.filter(([k,fi])=>{ const p=NET.nodes.get(k), e=netSnap(p, k); if(!e || e.d>1.5) return true;
+    if(!NET.adj.has(k)) NET.adj.set(k,[]); [[e.a, ll2(p, NET.nodes.get(e.a))], [e.b, ll2(p, NET.nodes.get(e.b))]].forEach(([n2,d])=>{ NET.adj.get(k).push([n2,d,fi]); NET.adj.get(n2).push([k,d,fi]); }); return false; });
+}
+function netSnap(p, not){ let best=null; const cx=111320*Math.cos(p[0]*Math.PI/180), cy=110540;
+  NET.adj.forEach((nbs,id)=>{ if(id===not) return; const A=NET.nodes.get(id); nbs.forEach(([nb,w,fi])=>{ if(nb<id || nb===not) return; const B=NET.nodes.get(nb);
+    const ax=(A[1]-p[1])*cx, ay=(A[0]-p[0])*cy, dx=(B[1]-A[1])*cx, dy=(B[0]-A[0])*cy, L=dx*dx+dy*dy; let t=L?-(ax*dx+ay*dy)/L:0; t=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(ax+t*dx, ay+t*dy); if(!best || d<best.d) best={d, a:id, b:nb, t, w, fi, pt:[A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t]}; }); });
+  return best; }
+function netPath(a,b){
+  const A=netSnap(a), B=netSnap(b); if(!A || !B || A.d>40 || B.d>40) return null;
+  const R=p=>[rr(p[0]), rr(p[1])], info=fis=>{ const F=[...new Set(fis)].map(i=>NET.feats[i]).filter(Boolean); return {closed:[...new Set(F.filter(f=>f.closed).map(f=>f.n||'an unnamed track'))], tracks:[...new Set(F.filter(f=>f.track&&f.n).map(f=>f.n))]}; };
+  if(A.a===B.a && A.b===B.b) return Object.assign({path:[R(A.pt), R(B.pt)], snapA:A.d, snapB:B.d}, info([A.fi]));
+  const dist=new Map(), prev=new Map(), H=[], D=id=>dist.has(id)?dist.get(id):Infinity;
+  const push=(d,id)=>{ H.push([d,id]); let i=H.length-1; while(i>0){ const q=(i-1)>>1; if(H[q][0]<=H[i][0]) break; [H[q],H[i]]=[H[i],H[q]]; i=q; } };
+  const pop=()=>{ const top=H[0], last=H.pop(); if(H.length){ H[0]=last; let i=0; for(;;){ const l=2*i+1, r=l+1; let k=i; if(l<H.length && H[l][0]<H[k][0]) k=l; if(r<H.length && H[r][0]<H[k][0]) k=r; if(k===i) break; [H[k],H[i]]=[H[i],H[k]]; i=k; } } return top; };
+  const seed=(id,d)=>{ if(d<D(id)){ dist.set(id,d); prev.set(id,null); push(d,id); } };
+  seed(A.a, A.t*A.w); seed(A.b, (1-A.t)*A.w);
+  const lim=Math.max(3000, ll2(a,b)*5), goal=new Set([B.a, B.b]); let hit=0;
+  while(H.length){ const [d,id]=pop(); if(d>D(id)) continue; if(d>lim) break; if(goal.has(id) && ++hit===2) break;
+    (NET.adj.get(id)||[]).forEach(([nb,w,fi])=>{ const nd=d+w; if(nd<D(nb)){ dist.set(nb,nd); prev.set(nb,[id,fi]); push(nd,nb); } }); }
+  const va=D(B.a)+B.t*B.w, vb=D(B.b)+(1-B.t)*B.w; if(!isFinite(Math.min(va,vb))) return null;
+  const ids=[], used=[A.fi, B.fi]; let cur=va<=vb?B.a:B.b, guard=0;
+  while(cur!=null && guard++<200000){ ids.push(cur); const pv=prev.get(cur); if(!pv) break; used.push(pv[1]); cur=pv[0]; }
+  ids.reverse();
+  return Object.assign({path:[A.pt].concat(ids.map(id=>NET.nodes.get(id)), [B.pt]).map(R), snapA:A.d, snapB:B.d}, info(used));
+}
+const segKey=(a,b)=>a.join(',')+'|'+b.join(',');
+function routeWarn(r){ const out={linz:new Set(), osm:new Set()}; if(r && r.cw && r.wps) for(let i=0;i<r.wps.length-1;i++){ const v=r.cw[segKey(r.wps[i], r.wps[i+1])]; if(v && v.n && r.segs[i]) v.n.forEach(x=>out[v.w==='linz'?'linz':'osm'].add(x)); } return {linz:[...out.linz], osm:[...out.osm].filter(x=>!out.linz.has(x))}; }
+const warnTxt=(names, why, bike)=>why==='linz' ? names.join(' and ')+(names.length>1?' are':' is')+' shown as closed on the LINZ topo map' : 'OpenStreetMap’s '+(bike?'cycling':'walking')+' router won’t use '+names.join(' and ')+' — usually because '+(names.length>1?'they’re':'it’s')+' marked closed or private'+(bike?', or not open to bikes':'');
+function closedWarn(r, names, why){ r._cw=Array.isArray(r._cw)?r._cw:[]; const fresh=names.filter(n=>!r._cw.includes(n)); if(!fresh.length) return; r._cw.push(...fresh);
+  toast('⚠️ The line follows the track on the map, but '+warnTxt(fresh, why, r.mode==='bike')+'. Check DOC’s alerts before you go.', 10000); }
 function calcSeg(r,i){
   const a=r.wps[i], b=r.wps[i+1]; if(!a||!b) return; r.segs[i]=null; if(!r.follow) return;
   r._busy=(r._busy||0)+1;
-  routeSeg(a,b,r.mode==='bike'?'bike':'walk').then(c=>{ if(r.wps[i]===a && r.wps[i+1]===b) r.segs[i]=c; })
+  routeSeg(a,b,r.mode==='bike'?'bike':'walk').then(c=>{ if(r.wps[i]===a && r.wps[i+1]===b){ r.segs[i]=c; r.cw=r.cw||{}; const k=segKey(a,b); if(c.closed && c.closed.length){ r.cw[k]={n:c.closed, w:c.why}; closedWarn(r, c.closed, c.why); } else delete r.cw[k]; } })
     .catch(()=>{ if(!r._warned){ r._warned=true; toast((r.mode==='bike'?'No cycle route':'No walking track')+' found for part of the route — that part is a straight line. Drag a point onto the track, or keep it straight.', 6500); } })
     .finally(()=>{ r._busy--; afterSeg(r); });
 }
@@ -3179,6 +3263,7 @@ function renderRoutes(){
       ${r.rec?`<div class="card ok">⏱ Recorded${r.rec.src?' on your GPS':''}: <b>${hrsTxt(r.rec.secs/3600)}</b> for ${kmTxt(r.rec.dist/1000)}, started ${esc(new Date(r.rec.start).toLocaleString('en-NZ',{weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}))}. Compare with the estimates above to see how your crew's pace stacks up.</div>`:''}
       ${r.ele?`<div class="hint">Heights: ${esc(r.ele.src)}. Expect within about 10% of a Garmin's climb figure.</div>`:''}
       ${lab('Notes','Water, toilets, the swimming hole, where to turn back if little legs get tired.','rno-'+r.id)}<textarea id="rno-${r.id}" data-rk="notes" rows="2">${esc(r.notes||'')}</textarea>
+      ${(()=>{ const W=routeWarn(r); return W.linz.length||W.osm.length?`<div class="card warn">⚠️ <b>Check before you go:</b> ${[W.linz.length?warnTxt(W.linz,'linz'):'', W.osm.length?warnTxt(W.osm,'osm',isRide(r)):''].filter(Boolean).map(esc).join('. ')}. Tracks are often closed after storm damage — check DOC’s alerts for this one.</div>`:''; })()}
       <div class="btns"><button class="btn dark wide" type="button" data-rlive="${r.id}">▶ ${isRide(r)?'Ride':'Walk'} it now — live progress</button><button class="btn ghost" type="button" data-rfit="${r.id}">Show on map</button><button class="btn ghost" type="button" data-rclose="${r.id}">Close</button>${editRoute===r.id?`<button class="btn dark wide" type="button" data-red="${r.id}">✓ Done editing</button>`:''}</div>
       <details class="tmore"><summary>More — edit the line, heights, GPX, delete</summary><div class="btns">${r.track?'':`${editRoute===r.id?'':`<button class="btn ghost" type="button" data-red="${r.id}">Edit points</button>`}<button class="btn ghost" type="button" data-radd="${r.id}">Add more points</button><button class="btn ghost" type="button" data-rfol="${r.id}">Tracks: ${r.follow?'On':'Off'}</button>`}<button class="btn ghost" type="button" data-rele="${r.id}">Update heights</button><button class="btn ghost" type="button" data-rgpx="${r.id}">Export GPX (Garmin)</button><button class="btn red" type="button" data-rdel="${r.id}">Delete route</button></div></details></div>`;
   });
@@ -3620,6 +3705,23 @@ CL_TPL.van={name:'Campervan / self-contained', note:'Check the waste and water t
   ['Out and about',[['Day packs',''],['Walking shoes and rain jackets',''],['Togs and towels',''],['First aid kit',''],['Phone chargers and power bank',''],['Games and books','']]]
 ]};
 CL_TPL.boot.base=2; CL_TPL.boot.meals.forEach(m=>{ m.serves=2; });
+// Car camping with the big tent and all the gear (drive-in sites): packing only — the food and supplies are in the Shopping list.
+CL_TPL.drive={name:'Car camping — the full setup', note:'For drive-in tent sites with the big kit. Pack the shower and kitchen gear last, so they come out first.', groups:[
+  ['Shelter',[['Family tent, poles and pegs',''],['Spare pegs and a mallet',''],['Tent footprint or groundsheet',''],['Gazebo with weights and guy ropes','','Peg it down — sea breezes pick up in the afternoon'],['Tarp and ropes',''],['Outdoor mat or rug','']]],
+  ['Sleeping',[['Airbeds or stretchers','one each'],['Air pump (charged)',''],['Sleeping bags or duvets','one each'],['Pillows','one each'],['Extra blankets','']]],
+  ['Hot water and shower',[['Joolca HOTTAP (or other portable hot water)',''],['HOTTAP pump and battery (charged)',''],['Gas bottle for the HOTTAP (full)','','A 9 kg bottle runs a lot of showers'],['Gas hose and regulator',''],['Water hoses and shower head',''],['Shower tent, pegs and ropes',''],['Shower mat or duckboard',''],['Bucket or water container for the pump',''],['Toiletries and a towel each','']]],
+  ['Camp kitchen',[['Camp kitchen or bench',''],['Two-burner stove',''],['Gas for the stove',''],['Fridge or chilly bins','','Freeze water bottles at home — ice and drinking water in one'],['Water containers (20 L)',''],['Pots, frying pan and kettle',''],['Cooking utensils, chopping board and sharp knife',''],['Plates, bowls, mugs and cutlery','one set each'],['Coffee plunger or maker',''],['Washing-up tubs, dish soap and tea towels',''],['Food containers',''],['Lighter and matches','']]],
+  ['Power and lights',[['Power station or battery (charged)',''],['Solar panel',''],['Outdoor extension lead','','For powered sites'],['Lanterns or festoon lights',''],['Head torches','one each'],['Phone chargers and cables','']]],
+  ['Camp comfort',[['Camp chairs','one each'],['Table',''],['Windbreak or beach shade',''],['Hammock',''],['Games, cards and books',''],['Beach gear: boogie boards, snorkels, fishing rods','']]],
+  ['Tools and spares',[['Multi-tool',''],['Duct tape and cable ties',''],['Spare guy ropes',''],['Tent repair kit',''],['Small spade',''],['Dustpan and brush','']]],
+  ['Clothes',[['Warm layers and beanies',''],['Rain jackets',''],['Togs and towels',''],['Sun hats',''],['Jandals and walking shoes',''],['Spare socks','']]],
+  ['Health and safety',[['First aid kit',''],['Any medication',''],['Sunscreen',''],['Insect repellent','','Sandflies love beach campsites'],['Fire extinguisher or fire blanket','','Good to have with gas cooking and hot water'],['Hand sanitiser','']]],
+  ['Before you go',[['Campsite booking (powered site if you need one)',''],['Gas bottles filled',''],['Batteries and power station charged',''],['Weather forecast and DOC alerts checked',''],['Trip plan left with someone at home','','Who, where, and when to raise the alarm']]]]};
+// Car boot camping, packing only (the old combined list kept its shopping groups; those now come from the Shopping list)
+CL_TPL.bootpack={name:'Car boot camping — packing', base:2, note:'Amounts are for 2 people and scale to your group. Your food and supplies are in the Shopping list, built from the meal plan.', groups:[
+  ['Buy only if not at home',CL_TPL.boot.groups[10][1].concat([['Headlamps','2'],['Camp lantern','1']])],
+  ['Cooking',CL_TPL.boot.groups[11][1]],['Eating',CL_TPL.boot.groups[12][1]],['Sleeping and camp',CL_TPL.boot.groups[13][1]]]};
+CL_TPL.boot.hidden=true;
 // ----- portions: recipes and food lists scale to the group -----
 const FRAC={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
 function portions(t){ const kp=t.kidPortion==null||t.kidPortion===''?0.75:+t.kidPortion, p=(+t.adults||0)+(+t.children||0)*kp; return p>0?p:2; }
@@ -3644,9 +3746,9 @@ function scaleTxt(s,f){
 const listF=(t,l)=>l.base && l.scale!==false ? portions(t)/l.base : 1;
 const mealF=(t,m)=>m.serves ? portions(t)/m.serves : 1;
 const portTxt=v=>{ const r=Math.round(v*4)/4; return fmtNum(r); };
-const STYLES={boot:{t:'Car boot camping', lists:['boot','walk']}, tent:{t:'Tent at a campground', lists:['tent','walk']}, walkin:{t:'Walk-in camping / tramping', lists:['tramp']}, van:{t:'Campervan / self-contained', lists:['van','walk']}, bike:{t:'Bikepacking — ride between camps', lists:['bike']}, day:{t:'Day trip — no overnight', lists:['walk']}};
+const STYLES={drive:{t:'Car camping — big tent and all the gear', lists:['drive','walk']}, tent:{t:'Tent at a campground', lists:['tent','walk']}, boot:{t:'Car boot camping', lists:['bootpack','walk']}, walkin:{t:'Walk-in camping / tramping', lists:['tramp']}, van:{t:'Campervan / self-contained', lists:['van','walk']}, bike:{t:'Bikepacking — ride between camps', lists:['bike']}, day:{t:'Day trip — no overnight', lists:['walk']}};
 const getTpl=k=>(S.myTpl&&S.myTpl[k])||CL_TPL[k];
-function tplOptions(){ const o={}; Object.keys(CL_TPL).forEach(k=>o[k]=CL_TPL[k].name+(S.myTpl&&S.myTpl[k]?' (my version)':'')); Object.keys(S.myTpl||{}).filter(k=>!CL_TPL[k]).forEach(k=>o[k]=S.myTpl[k].name+' (mine)'); o.blank='A blank list'; return o; }
+function tplOptions(){ const o={}, my=S.myTpl||{}; ['drive','tent','bootpack','walk','tramp','bike','van'].concat(Object.keys(CL_TPL)).forEach(k=>{ const tp=CL_TPL[k]; if(!tp || o[k] || (tp.hidden && !my[k])) return; o[k]=tp.name+(my[k]?' (my version)':''); }); Object.keys(my).filter(k=>!CL_TPL[k]).forEach(k=>o[k]=my[k].name+' (mine)'); o.blank='A blank list'; return o; }
 function addList(t,k){ const tp=getTpl(k); if(!tp || t.lists.some(l=>l.tpl===k)) return false; t.lists.push({id:uid('l'), tpl:k, base:tp.base||null, name:tp.name, note:tp.note, groups:tp.groups.map(g=>({name:g[0], items:g[1].map(x=>({id:uid('i'), n:x[0], q:x[1]||'', note:x[2]||'', d:false}))}))}); if(k==='boot' && !t.meals.length) t.meals=clone(CL_TPL.boot.meals); return true; }
 const SAFETY_CHECKS=[
   ['alerts','Checked the alerts and bookings for every campsite', 'Each site page is linked from its popup and the trip sheet.'],
@@ -3778,8 +3880,27 @@ function renderTrips(){
     dd+=`<div class="row" style="margin-top:6px">${avail.length?`<select data-dwadd="${i}" aria-label="Add a walk"><option value="">＋ Add a saved walk…</option>${avail.map(r=>`<option value="${r.id}">${esc(r.name)} (${kmTxt(routeLen(r)/1000)})</option>`).join('')}</select>`:''}<button class="btn ghost" type="button" data-dwnew="${i}" style="flex:0 0 auto">🥾 Draw a walk</button></div>`;
     dd+=`<textarea data-dnote="${i}" rows="1" placeholder="Notes for the day — e.g. swim at the lagoon, ice creams in Huia" style="margin-top:6px">${esc(d.notes||'')}</textarea></div>`; });
   h+=sec('days','Day by day', t.days.length||null, dd);
-  // checklists and meals
-  const sug=t.style&&STYLES[t.style]?STYLES[t.style].lists.filter(k=>!t.lists.some(l=>l.tpl===k)):[];
+  const pp=portions(t);
+  let ml=`<div class="hint" style="margin-top:0">Recipes are scaled for <b>${portTxt(pp)} portions</b> — ${t.adults} adult${t.adults==1?'':'s'}${+t.children?' and '+t.children+' child'+(t.children>1?'ren':'')+' eating '+({1:'adult',0.75:'¾',0.5:'half'}[+(t.kidPortion==null?0.75:t.kidPortion)]||'')+' portions':''}.</div>`;
+  if(!t.meals.length){ const pl=mealPlanFor(t), nd=t.days.length; ml+=`<div class="card"><b>No meals planned yet.</b> One tap fills in every meal for the trip — recipes, the gear each needs, and the shopping list below${lightTrip(t)?', with light food you can carry':''}. Swap or change any meal after.${nd?'':' Add your dates above and it will match the length of the trip.'}</div><div class="btns"><button class="btn dark wide" type="button" id="mlFill">✨ Plan the meals ${nd?'for '+nd+' day'+(nd>1?'s':''):'for a 3-day trip'} (${pl.length} meals)</button></div>`; }
+  if(t.meals.length>1) ml+=`<div class="hint">Press and hold a meal (or drag the ⠿ handle) to move it up or down the list.</div>`;
+  const mo=MEAL_OPEN; MEAL_OPEN=-1;
+  ml+=`<div id="mealList">`+t.meals.map((m,mi)=>{ const f=mealF(t,m); return `<details class="meal" data-mi="${mi}"${mi===mo?' open':''}><summary><span class="grip" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="when">${esc(m.when)}</span><b>${esc(m.dish)}</b>${m.serves?`<span class="srv">serves ${portTxt(pp)}</span>`:''}</summary><div class="in">${m.serves&&Math.abs(f-1)>0.02?`<div class="hint" style="margin-top:0">Recipe written for ${m.serves}; amounts below are scaled for your group.</div>`:''}${m.ing&&m.ing.length?`<b>Ingredients</b><ul>${m.ing.map(x=>`<li>${esc(scaleTxt(x,f))}</li>`).join('')}</ul>`:''}${m.steps&&m.steps.length?`<b>Method</b><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${m.kit?`<div class="hint"><b>Gear:</b> ${esc(m.kit)}</div>`:''}${m.notes?`<div style="white-space:pre-wrap">${esc(m.notes)}</div>`:''}
+    <div class="btns">${mealKind(m)&&mealKind(m)!=='snack'?`<button class="btn ghost wide" type="button" data-mlsw="${mi}">↻ Swap for another ${mealKind(m)}</button>`:''}<button class="btn ghost" type="button" data-mled="${mi}">✎ Edit meal</button><button class="btn red" type="button" data-mlx="${mi}">Remove</button></div></div></details>`; }).join('')+`</div>`;
+  const LIB=mealLib(), libOpts=((S.myMeals||[]).length?`<optgroup label="My recipes">${S.myMeals.map((m,k)=>`<option value="m:${k}">${esc(m.dish)}</option>`).join('')}</optgroup>`:'')+Object.keys(MEAL_KINDS).map(k=>{ const a=LIB.map((r,i)=>[r,i]).filter(x=>x[0].t===k); return a.length?`<optgroup label="${MEAL_KINDS[k]}">${a.map(([r,i])=>`<option value="l:${i}">${esc(r.dish)}${r.w==='light'?' (light, for packs)':''}</option>`).join('')}</optgroup>`:''; }).join('');
+  ml+=`<div class="btns"><button class="btn" type="button" id="mlNew">＋ Write my own meal</button><select id="mlLib" aria-label="Add a meal from the recipe list"><option value="">＋ Add a recipe (${LIB.length})…</option>${libOpts}</select></div>`;
+  h+=sec('meals','🍳 Meals', t.meals.length||null, ml);
+  // the shopping list: what the meals need, camp supplies for this kind of trip, and anything you add — in shop order
+  const SL=shopList(t), gt=t.groc||{}, sg={}, shDone=SL.filter(g=>gt[g.k]).length, sst=shopStyle(t), hidN=Object.keys((t.shop&&t.shop.hide)||{}).length;
+  SL.forEach(g=>(sg[g.aisle]=sg[g.aisle]||[]).push(g));
+  let sh=`<div class="hint" style="margin-top:0">${t.meals.length?`What the meals need for <b>${portTxt(pp)} portions</b>, added up`:'<b>Plan the meals first</b> — their ingredients are added here, scaled to your group'}${sst&&!oldBoot(t)?`, plus camp supplies for <b>${esc(STYLES[sst].t.toLowerCase())}</b>`:''}. In shop order — camping shop, vege shop, butcher, then the supermarket, with ice last.</div>`;
+  if(oldBoot(t)) sh+=`<div class="hint">Your “${esc(getTpl('boot').name)}” list (in Packing lists) has its own shop-by-shop items, so camp supplies aren’t repeated here.</div>`;
+  sh+=SL.length?`<div class="bar"><i style="width:${shDone/SL.length*100}%"></i></div><div class="groc">${SHOP_ORDER.filter(a=>sg[a]).map(a=>`<h4>${esc(a)}</h4>`+sg[a].map(g=>`<label class="${gt[g.k]?'done':''}"><input type="checkbox" data-groc="${esc(g.k)}"${gt[g.k]?' checked':''}><span>${esc(g.text)}${g.raw&&g.raw.length?' — '+esc(g.raw.join('; ')):''}<small>${esc(g.from||'')}</small></span>${g.x?`<button type="button" class="shx" data-shx="${esc(g.k)}" aria-label="Remove ${esc(g.text)}" title="Not needed">✕</button>`:''}</label>`).join('')).join('')}</div>`:`<div class="card">Nothing on the list yet.</div>`;
+  if(CL_ADD.has('shop')) sh+=`<div class="cladd2"><div class="row cladd"><input type="text" id="shopNew" placeholder="What to buy, e.g. Firewood" aria-label="New item" autocomplete="off"><button class="btn dark" type="button" id="shAdd" style="flex:0 0 64px">Add</button></div></div>`;
+  sh+=`<div class="btns"><button class="btn ghost" type="button" id="shAddT">${CL_ADD.has('shop')?'✓ Done adding':'＋ Add an item'}</button>${SL.length?'<button class="btn ghost" type="button" id="grCopy">Copy or send the list</button>':''}${shDone?'<button class="btn ghost" type="button" id="grClear">Untick all</button>':''}${hidN?`<button class="btn ghost" type="button" id="shBack">Bring back ${hidN} removed</button>`:''}</div>`;
+  h+=sec('shop','🛒 Shopping list', SL.length?shDone+'/'+SL.length:null, sh);
+  // packing lists
+  const sug=t.style&&STYLES[t.style]?STYLES[t.style].lists.filter(k=>!t.lists.some(l=>l.tpl===k || (k==='bootpack' && l.tpl==='boot'))):[];
   let cl=(sug.length?`<div class="card">Suggested for <b>${esc(STYLES[t.style].t.toLowerCase())}</b>: ${sug.map(k=>esc(getTpl(k).name)).join(', ')}.<div class="btns"><button class="btn wide" type="button" id="clSug">＋ Add the suggested lists</button></div></div>`:(!t.style?'<div class="hint">Choose the type of camping above and we will suggest the right checklists.</div>':''))+`<div class="row"><select id="clTpl" aria-label="Choose a checklist">${opt(tplOptions(), t.style&&STYLES[t.style]?STYLES[t.style].lists[0]:'tent')}</select><button class="btn" type="button" id="clAdd" style="flex:0 0 auto">＋ Add list</button></div>`;
   t.lists.forEach(l=>{ const all=l.groups.reduce((a,g)=>a+g.items.length,0), done=l.groups.reduce((a,g)=>a+g.items.filter(x=>x.d).length,0);
     if(l._edit){
@@ -3796,18 +3917,7 @@ function renderTrips(){
       <div class="btns" style="grid-template-columns:repeat(2,1fr)"><button class="btn ghost" type="button" data-claddt="${l.id}">${CL_ADD.has(l.id)?'✓ Done adding':'＋ Add an item'}</button><button class="btn ghost" type="button" data-clhide="${l.id}">${l.hide?'Show ticked':'Hide ticked'}</button><button class="btn ghost" type="button" data-clreset="${l.id}">Untick all</button><button class="btn ghost" type="button" data-cledit="${l.id}">✎ Edit list</button></div></div>`; });
   const myN=Object.keys(S.myTpl||{}).length;
   if(myN) cl+=`<div class="hint">${myN} saved template${myN>1?'s':''} of your own. <button class="btn ghost" type="button" id="tplReset" style="padding:4px 8px;font-size:11px;min-height:0">Go back to the original templates</button></div>`;
-  const pp=portions(t);
-  cl+=`<h2>Meal plan</h2><div class="hint">Recipes are scaled for <b>${portTxt(pp)} portions</b> — ${t.adults} adult${t.adults==1?'':'s'}${+t.children?' and '+t.children+' child'+(t.children>1?'ren':'')+' eating '+({1:'adult',0.75:'¾',0.5:'half'}[+(t.kidPortion==null?0.75:t.kidPortion)]||'')+' portions':''}.</div>`;
-  if(!t.meals.length){ const pl=mealPlanFor(t), nd=t.days.length; cl+=`<div class="card"><b>No meals planned yet.</b> One tap fills in every meal for the trip — recipes, the gear each needs and a grocery list${lightTrip(t)?', with light food you can carry':''}. Swap or change any meal after.${nd?'':' Add your dates above and it will match the length of the trip.'}</div><div class="btns"><button class="btn dark wide" type="button" id="mlFill">✨ Plan the meals ${nd?'for '+nd+' day'+(nd>1?'s':''):'for a 3-day trip'} (${pl.length} meals)</button></div>`; }
-  if(t.meals.length>1) cl+=`<div class="hint">Press and hold a meal (or drag the ⠿ handle) to move it up or down the list.</div>`;
-  const mo=MEAL_OPEN; MEAL_OPEN=-1;
-  cl+=`<div id="mealList">`+t.meals.map((m,mi)=>{ const f=mealF(t,m); return `<details class="meal" data-mi="${mi}"${mi===mo?' open':''}><summary><span class="grip" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="when">${esc(m.when)}</span><b>${esc(m.dish)}</b>${m.serves?`<span class="srv">serves ${portTxt(pp)}</span>`:''}</summary><div class="in">${m.serves&&Math.abs(f-1)>0.02?`<div class="hint" style="margin-top:0">Recipe written for ${m.serves}; amounts below are scaled for your group.</div>`:''}${m.ing&&m.ing.length?`<b>Ingredients</b><ul>${m.ing.map(x=>`<li>${esc(scaleTxt(x,f))}</li>`).join('')}</ul>`:''}${m.steps&&m.steps.length?`<b>Method</b><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${m.kit?`<div class="hint"><b>Gear:</b> ${esc(m.kit)}</div>`:''}${m.notes?`<div style="white-space:pre-wrap">${esc(m.notes)}</div>`:''}
-    <div class="btns">${mealKind(m)&&mealKind(m)!=='snack'?`<button class="btn ghost wide" type="button" data-mlsw="${mi}">↻ Swap for another ${mealKind(m)}</button>`:''}<button class="btn ghost" type="button" data-mled="${mi}">✎ Edit meal</button><button class="btn red" type="button" data-mlx="${mi}">Remove</button></div></div></details>`; }).join('')+`</div>`;
-  const LIB=mealLib(), libOpts=((S.myMeals||[]).length?`<optgroup label="My recipes">${S.myMeals.map((m,k)=>`<option value="m:${k}">${esc(m.dish)}</option>`).join('')}</optgroup>`:'')+Object.keys(MEAL_KINDS).map(k=>{ const a=LIB.map((r,i)=>[r,i]).filter(x=>x[0].t===k); return a.length?`<optgroup label="${MEAL_KINDS[k]}">${a.map(([r,i])=>`<option value="l:${i}">${esc(r.dish)}${r.w==='light'?' (light, for packs)':''}</option>`).join('')}</optgroup>`:''; }).join('');
-  cl+=`<div class="btns"><button class="btn" type="button" id="mlNew">＋ Write my own meal</button><select id="mlLib" aria-label="Add a meal from the recipe list"><option value="">＋ Add a recipe (${LIB.length})…</option>${libOpts}</select></div>`;
-  if(t.meals.length){ const G=groceryList(t), gt=t.groc||{}, groups={}; G.forEach(g=>(groups[g.aisle]=groups[g.aisle]||[]).push(g));
-    cl+=`<h2>🛒 Grocery list <span class="hint" style="font-weight:normal">— from the meal plan, for ${portTxt(pp)} portions</span></h2><div class="hint">Everything the meals above need, added up. Tick items off in the shop. It changes when you edit meals or the group size.</div><div class="groc">${['Fruit and vege','Meat, fish and chilled','Bread and bakery','Pantry and dry goods','Other'].filter(a=>groups[a]).map(a=>`<h4>${a}</h4>`+groups[a].map(g=>`<label class="${gt[g.k]?'done':''}"><input type="checkbox" data-groc="${esc(g.k)}"${gt[g.k]?' checked':''}><span>${esc(g.text)}${g.raw.length?' — '+esc(g.raw.join('; ')):''}<small>${esc(g.meals.join(', '))}</small></span></label>`).join('')).join('')}</div><div class="btns"><button class="btn ghost" type="button" id="grCopy">Copy or send the list</button><button class="btn ghost" type="button" id="grClear">Untick all</button></div>`; }
-  h+=sec('lists','Checklists and meals', t.lists.length||null, cl);
+  h+=sec('lists','🎒 Packing lists', t.lists.length||null, cl);
   const sn=t.snips||[];
   let sp=`<div class="hint">Pictures of the map for the trip sheet, each with the campsite details and a QR code for Google Maps directions. If you don't save any, the trip sheet makes one for each day and an overview automatically.</div><div class="btns"><button class="btn dark" type="button" id="snNew">📷 Snip the map</button>${sn.length?'':'<button class="btn ghost" type="button" id="snAuto">Preview the automatic snips</button>'}</div>`;
   if(sn.length) sp+=`<div class="snips">${sn.map((x,k)=>`<div class="snip"><img data-ph="${esc(x.ph)}" data-snv="${esc(x.ph)}" alt="Map snip"><input type="text" data-snl="${k}" value="${esc(x.label||'')}" aria-label="Snip name"><select data-snd="${k}" aria-label="Show with">${'<option value="all">Whole trip</option>'+t.days.map((d,i)=>`<option value="${i}"${x.day===i?' selected':''}>Day ${i+1}</option>`).join('')}</select><button class="btn red" type="button" data-snx="${k}" style="margin-top:4px;width:100%">Delete</button></div>`).join('')}</div>`;
@@ -3824,7 +3934,7 @@ function renderTrips(){
   h+=sec('safe','Safety and intentions', Object.values(t.checks).filter(Boolean).length+'/'+SAFETY_CHECKS.length, sa);
   h+=lab('Trip notes','Ideas, ferry times, who to ring.','t-notes')+`<textarea id="t-notes" data-t="notes" rows="2">${esc(t.notes||'')}</textarea>`;
   h+=`<div class="tend"><button class="btn dark big" type="button" id="tLive">👥 Share with your crew</button><button class="btn big" type="button" id="tSheet">📄 Trip sheet</button></div>
-  <details class="tmore"><summary>More options</summary><div class="btns"><button class="btn ghost" type="button" id="tFit">Show trip on map</button><button class="btn ghost" type="button" id="tShare">Send a copy (code or QR)</button><button class="btn ghost" type="button" id="tTxt">Copy as a message</button><button class="btn ghost" type="button" id="tCopy">Copy as a new trip</button><button class="btn red wide" type="button" id="tDel">Delete this trip</button></div></details>`;
+  <details class="tmore"><summary>More options</summary><div class="btns"><button class="btn ghost" type="button" id="tFit">Show trip on map</button><button class="btn ghost" type="button" id="tShare">Send a copy (link or QR)</button><button class="btn ghost" type="button" id="tTxt">Copy as a message</button><button class="btn ghost" type="button" id="tCopy">Copy as a new trip</button><button class="btn red wide" type="button" id="tDel">Delete this trip</button></div></details>`;
   $('tripBody').innerHTML=h; bindTrips(); if(t) bindTripTop(t); $('scroll').scrollTop=sc; drawTrip(); fillTripWx(t); syncUi();
 }
 function bindTrips(){
@@ -3835,7 +3945,7 @@ function bindTrips(){
   $('tScan').onclick=()=>scanTripQr();
   if(!t) return;
   B.querySelectorAll('details.tsec').forEach(d=>d.addEventListener('toggle', ()=>{ if(d.open) TRIP_OPEN.add(d.dataset.sec); else TRIP_OPEN.delete(d.dataset.sec); }));
-  const tdb=$('t-dates'); if(tdb) tdb.onclick=()=>rangePick({from:t.from, to:t.to, title:'Trip dates', a:'Leave', b:'Home', single:'Day trip — or tap the day you come home', done:(a,b)=>{ $('t-from').value=a; $('t-to').value=b||a; $('t-from').onchange(); $('t-to').onchange(); renderTrips(); } });
+  const tdb=$('t-dates'); if(tdb) tdb.onclick=()=>rangePick({from:t.from, to:t.to, title:'Trip dates', a:'Leave', b:'Home', single:'Day trip — or tap the day you come home', days:true, done:(a,b)=>{ t.from=a; t.to=a?(b||a):''; syncDays(t); save(); renderTrips(); refresh(); if(a) toast(t.days.length>1?t.days.length+' days: '+fmtDate(t.from)+' to '+fmtDate(t.to)+'.':'Day trip: '+fmtDate(t.from)+'.'); } });
   B.querySelectorAll('[data-t]').forEach(el=>{ el.onchange=()=>{ const k=el.dataset.t; t[k]= (k==='adults'||k==='children') ? Math.max(0, parseInt(el.value,10)||0) : el.value; if(k==='from'||k==='to') syncDays(t);
       if(k==='style' && STYLES[t.style] && !t.lists.length){ STYLES[t.style].lists.forEach(x=>addList(t,x)); TRIP_OPEN.add('lists'); toast('Added the checklists for '+STYLES[t.style].t.toLowerCase()+'.'); } save(); if(k!=='notes') renderTrips(); refresh(); }; if(el.tagName==='TEXTAREA') el.oninput=()=>{ t.notes=el.value; save(); }; });
   const setStart=ll=>{ t.start=ll; persist(); refresh(); backToTrip('#tsMe'); toast('Start point set.'); };
@@ -3872,7 +3982,7 @@ function bindTrips(){
   const L_=id=>t.lists.find(x=>x.id===id);
   $('clAdd').onclick=()=>{ const k=$('clTpl').value; if(k==='blank') t.lists.push({id:uid('l'), name:'Our list', note:'', groups:[{name:'', items:[]}]}); else if(!addList(t,k)){ toast('That list is already in this trip.'); return; }
     TRIP_OPEN.add('lists'); save(); renderTrips(); toast((getTpl(k)?getTpl(k).name:'A blank list')+' added'+(k==='boot'?' with the meal plan':'')+'.'); };
-  const sg=$('clSug'); if(sg) sg.onclick=()=>{ STYLES[t.style].lists.forEach(x=>addList(t,x)); save(); renderTrips(); };
+  const sg=$('clSug'); if(sg) sg.onclick=()=>{ STYLES[t.style].lists.filter(k=>!(k==='bootpack' && t.lists.some(l=>l.tpl==='boot'))).forEach(x=>addList(t,x)); save(); renderTrips(); };
   B.querySelectorAll('[data-cli]').forEach(c=>c.onchange=()=>{ const [lid,gi,iid]=c.dataset.cli.split('|'); const it=L_(lid).groups[+gi].items.find(x=>x.id===iid); it.d=c.checked; save(); renderTrips(); });
   B.querySelectorAll('[data-clx]').forEach(b=>b.onclick=e=>{ e.preventDefault(); arm(b,'✕?',()=>{ const [lid,gi,iid]=b.dataset.clx.split('|'); const g=L_(lid).groups[+gi]; g.items=g.items.filter(x=>x.id!==iid); save(); renderTrips(); }); });
   const addItem=key=>{ const [lid,gi]=key.split('|'), inp=B.querySelector(`[data-clnew="${key}"]`), v=inp.value.trim(); if(!v) return; L_(lid).groups[+gi].items.push({id:uid('i'), n:v, q:'', note:'', d:false}); save(); renderTrips(); setTimeout(()=>{ const n=$('tripBody').querySelector(`[data-clnew="${key}"]`); if(n) n.focus(); },30); };
@@ -3897,16 +4007,21 @@ function bindTrips(){
   B.querySelectorAll('[data-clreset]').forEach(b=>b.onclick=()=>arm(b,'Tap again',()=>{ L_(b.dataset.clreset).groups.forEach(g=>g.items.forEach(x=>x.d=false)); save(); renderTrips(); }));
   B.querySelectorAll('[data-cldel]').forEach(b=>b.onclick=()=>arm(b,'Tap again to delete',()=>{ t.lists=t.lists.filter(x=>x.id!==b.dataset.cldel); save(); renderTrips(); }));
   makeSortable($('mealList'), 'details.meal', (from,to)=>{ const m=t.meals.splice(from,1)[0]; t.meals.splice(to,0,m); save(); renderTrips(); toast('Moved “'+m.dish+'”.'); });
-  const mf=$('mlFill'); if(mf) mf.onclick=()=>{ t.meals=mealPlanFor(t); save(); TRIP_OPEN.add('lists'); renderTrips(); toast(t.meals.length+' meals planned — open any meal for the recipe, or tap ↻ Swap to change it.', 5500); };
+  const mf=$('mlFill'); if(mf) mf.onclick=()=>{ t.meals=mealPlanFor(t); save(); TRIP_OPEN.add('meals'); renderTrips(); toast(t.meals.length+' meals planned, and the shopping list is ready below. Open a meal for its recipe, or tap ↻ Swap.', 6000); };
   B.querySelectorAll('[data-mlsw]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const mi=+b.dataset.mlsw, nx=swapMeal(t, t.meals[mi]); if(!nx){ toast('No other recipes of this kind yet — tap ✎ Edit meal to write your own.'); return; } t.meals[mi]=nx; save(); MEAL_OPEN=mi; renderTrips(); toast('Swapped to “'+nx.dish+'”.'); });
   B.querySelectorAll('[data-mlx]').forEach(b=>b.onclick=e=>{ e.preventDefault(); arm(b,'Tap again to remove',()=>{ t.meals.splice(+b.dataset.mlx,1); save(); renderTrips(); }); });
   B.querySelectorAll('[data-mled]').forEach(b=>b.onclick=()=>mealForm(t, +b.dataset.mled));
   $('mlNew').onclick=()=>mealForm(t, null);
-  $('mlLib').onchange=e=>{ const v=e.target.value; if(!v) return; const [k,ix]=v.split(':'), lr=k==='l'?mealLib()[+ix]:null, src=k==='m'?S.myMeals[+ix]:lr?cleanMeal(lr, lr.when||(lr.t?lr.t[0].toUpperCase()+lr.t.slice(1):'')):CL_TPL.boot.meals[+ix]; if(!src) return; t.meals.push(clone(src)); save(); TRIP_OPEN.add('lists'); renderTrips(); toast('“'+src.dish+'” added — open it to change the details.'); };
+  $('mlLib').onchange=e=>{ const v=e.target.value; if(!v) return; const [k,ix]=v.split(':'), lr=k==='l'?mealLib()[+ix]:null, src=k==='m'?S.myMeals[+ix]:lr?cleanMeal(lr, lr.when||(lr.t?lr.t[0].toUpperCase()+lr.t.slice(1):'')):CL_TPL.boot.meals[+ix]; if(!src) return; t.meals.push(clone(src)); save(); TRIP_OPEN.add('meals'); renderTrips(); toast('“'+src.dish+'” added — open it to change the details.'); };
   // safety
   B.querySelectorAll('[data-sf]').forEach(el=>{ const f=()=>{ t.safe[el.dataset.sf]=el.value; save(); }; el.oninput=f; el.onchange=()=>{ f(); if(el.dataset.sf==='overdue'||el.dataset.sf==='contact') renderTrips(); }; });
   B.querySelectorAll('[data-groc]').forEach(c=>c.onchange=()=>{ t.groc=t.groc||{}; if(c.checked) t.groc[c.dataset.groc]=true; else delete t.groc[c.dataset.groc]; save(); c.closest('label').classList.toggle('done', c.checked); });
-  const grc=$('grCopy'); if(grc) grc.onclick=()=>{ const G=groceryList(t), txt='Grocery list — '+t.name+'\n'+G.map(g=>'☐ '+g.text+(g.raw.length?' — '+g.raw.join('; '):'')).join('\n'); if(navigator.share) navigator.share({title:'Grocery list', text:txt}).catch(()=>{}); else navigator.clipboard.writeText(txt).then(()=>toast('Grocery list copied.')).catch(()=>toast('Could not copy.')); };
+  const grc=$('grCopy'); if(grc) grc.onclick=()=>{ const txt=shopText(t); if(navigator.share) navigator.share({title:'Shopping list — '+t.name, text:txt}).catch(()=>{}); else navigator.clipboard.writeText(txt).then(()=>toast('Shopping list copied.')).catch(()=>toast('Could not copy.')); };
+  B.querySelectorAll('[data-shx]').forEach(b=>b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const k=b.dataset.shx; t.shop=t.shop||{}; if(k.startsWith('u|')) t.shop.add=(t.shop.add||[]).filter(u=>'u|'+u.id!==k); else { t.shop.hide=t.shop.hide||{}; t.shop.hide[k]=1; } if(t.groc) delete t.groc[k]; save(); renderTrips(); });
+  const sat=$('shAddT'); if(sat) sat.onclick=()=>{ if(CL_ADD.has('shop')) CL_ADD.delete('shop'); else CL_ADD.add('shop'); renderTrips(); const n=$('shopNew'); if(n) setTimeout(()=>{ n.focus(); n.scrollIntoView({block:'center'}); },30); };
+  const shAddOne=()=>{ const i=$('shopNew'), v=i&&i.value.trim(); if(!v){ if(i) i.focus(); return; } t.shop=t.shop||{}; (t.shop.add=t.shop.add||[]).push({id:uid('s'), n:v}); save(); renderTrips(); toast('Added “'+v+'”.'); setTimeout(()=>{ const n=$('shopNew'); if(n) n.focus(); },30); };
+  if($('shAdd')) $('shAdd').onclick=shAddOne; if($('shopNew')) $('shopNew').onkeydown=e=>{ if(e.key==='Enter') shAddOne(); };
+  if($('shBack')) $('shBack').onclick=()=>{ if(t.shop) t.shop.hide={}; save(); renderTrips(); };
   const grx=$('grClear'); if(grx) grx.onclick=()=>{ t.groc={}; save(); renderTrips(); };
   const snn=$('snNew'); if(snn) snn.onclick=()=>startSnip(t);
   const sna=$('snAuto'); if(sna) sna.onclick=async()=>{ toast('Making the automatic snips…', 5000); const o=await tripSnips(t); const imgs=[o.overview].concat(Object.values(o.days)).filter(Boolean); showModal(`<h3>Automatic snips</h3>${imgs.length?imgs.map(u=>`<img src="${u}" style="width:100%;margin-bottom:8px;border:1px solid var(--line)">`).join(''):'<p>Choose campsites or car parks for the days first.</p>'}<div class="btns"><button class="btn ghost" type="button" data-close>Close</button></div>`, true); };
@@ -3945,7 +4060,7 @@ function mealForm(t, mi){
     const out={when:$('mfW').value.trim()||'Meal', dish:$('mfD').value.trim(), serves:Math.max(1,parseInt($('mfS').value,10)||Math.round(portions(t))), ing:lines('mfI'), steps:lines('mfM'), kit:$('mfK').value.trim(), notes:$('mfN').value.trim()};
     if(ex) t.meals[mi]=out; else t.meals.push(out);
     if($('mfSave').checked){ S.myMeals=S.myMeals||[]; const k=S.myMeals.findIndex(x=>x.dish.toLowerCase()===out.dish.toLowerCase()); if(k>=0) S.myMeals[k]=clone(out); else S.myMeals.push(clone(out)); }
-    persist(); closeModal(); TRIP_OPEN.add('lists'); renderTrips(); toast(ex?'Meal updated.':'Meal added'+($('mfSave')&&$('mfSave').checked?' and saved to your recipes':'')+'.'); };
+    persist(); closeModal(); TRIP_OPEN.add('meals'); renderTrips(); toast(ex?'Meal updated.':'Meal added'+($('mfSave')&&$('mfSave').checked?' and saved to your recipes':'')+'.'); };
 }
 // after picking a point on the map, bring the trip panel back where the person was working
 function backToTrip(sel){ if(curTab!=='trips') openTab('trips'); else if(COMPACT && !$('side').classList.contains('open')){ $('side').classList.add('open'); sheetLabel(); }
@@ -3996,10 +4111,9 @@ function sheetHtml(t){ const SN=SHEET_SNIPS||{overview:null, days:{}, saved:[]};
   h+=`<h2>Safety and intentions</h2><table class="sh-t"><tr><th>Who is going</th><td>${esc(sf.who||'')}</td></tr><tr><th>Our mobile</th><td>${sf.phone?`<a href="tel:${esc(sf.phone.replace(/[^\d+]/g,''))}">${esc(sf.phone)}</a>`:''}</td></tr><tr><th>Vehicle</th><td>${esc(sf.vehicle||'')}</td></tr><tr><th>Trusted contact</th><td>${esc(sf.contact||'')} ${sf.cphone?`<a href="tel:${esc(sf.cphone.replace(/[^\d+]/g,''))}">${esc(sf.cphone)}</a>`:''}</td></tr><tr><th>Medical / notes</th><td>${esc(sf.med||'')}</td></tr></table>
     <div class="sh-alarm">${ov?`If we have not been in touch by <b>${esc(ov)}</b>, call <b><a href="tel:111">111</a></b> and ask for <b>Police</b>. Give them this sheet.`:'Overdue time not set — add one in the Safety section.'}</div>
     <p class="sh-small">NZ Land Safety Code: choose the right trip · understand the weather · pack warm clothes and extra food · share your plans and take ways to get help · take care of yourself and each other.</p>`;
-  if(t.lists.length){ h+=`<h2>Checklists</h2>`; t.lists.forEach(l=>{ h+=`<h3>${esc(l.name)}</h3><div class="sh-cols">${l.groups.map(g=>`<div class="sh-g">${g.name?`<b>${esc(g.name)}</b>`:''}${g.items.map(x=>`<div>${x.d?'☑':'☐'} ${esc(x.n)}${x.q?' — '+esc(scaleTxt(x.q, listF(t,l))):''}</div>`).join('')}</div>`).join('')}</div>`; }); }
   if(t.meals.length){ h+=`<h2>Meal plan — ${portTxt(portions(t))} portions</h2>`+t.meals.map(m=>`<div class="sh-meal"><b>${esc(m.when)}: ${esc(m.dish)}</b>${m.ing&&m.ing.length?'<br><i>'+m.ing.map(x=>esc(scaleTxt(x,mealF(t,m)))).join(' · ')+'</i>':''}${m.kit?'<br>Gear: '+esc(m.kit):''}${m.steps&&m.steps.length?'<ol>'+m.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':''}</div>`).join(''); }
-  if(t.meals.length){ const G=groceryList(t), gt=t.groc||{}, groups={}; G.forEach(g=>(groups[g.aisle]=groups[g.aisle]||[]).push(g));
-    h+=`<h2>Grocery list — ${portTxt(portions(t))} portions</h2><div class="sh-cols">${['Fruit and vege','Meat, fish and chilled','Bread and bakery','Pantry and dry goods','Other'].filter(a=>groups[a]).map(a=>`<div class="sh-g"><b>${a}</b>${groups[a].map(g=>`<div>${gt[g.k]?'☑':'☐'} ${esc(g.text)}${g.raw.length?' — '+esc(g.raw.join('; ')):''}</div>`).join('')}</div>`).join('')}</div>`; }
+  { const L2=shopList(t), gt=t.groc||{}, g2={}; L2.forEach(g=>(g2[g.aisle]=g2[g.aisle]||[]).push(g)); if(L2.length) h+=`<h2>Shopping list${t.meals.length?' — '+portTxt(portions(t))+' portions':''}</h2><div class="sh-cols">${SHOP_ORDER.filter(a=>g2[a]).map(a=>`<div class="sh-g"><b>${esc(a)}</b>${g2[a].map(g=>`<div>${gt[g.k]?'☑':'☐'} ${esc(g.text)}${g.raw&&g.raw.length?' — '+esc(g.raw.join('; ')):''}</div>`).join('')}</div>`).join('')}</div>`; }
+  if(t.lists.length){ h+=`<h2>Packing lists</h2>`; t.lists.forEach(l=>{ h+=`<h3>${esc(l.name)}</h3><div class="sh-cols">${l.groups.map(g=>`<div class="sh-g">${g.name?`<b>${esc(g.name)}</b>`:''}${g.items.map(x=>`<div>${x.d?'☑':'☐'} ${esc(x.n)}${x.q?' — '+esc(scaleTxt(x.q, listF(t,l))):''}</div>`).join('')}</div>`).join('')}</div>`; }); }
   if(t.notes) h+=`<h2>Notes</h2><p>${esc(t.notes)}</p>`;
   if(SN.tripQrs && SN.tripQrs.length){ const n=SN.tripQrs.length; h+=`<div class="sh-qrblock"><h2>Load this trip on your phone</h2><div class="sh-small">Open NZ Camp Planner → Trips → 📷 Scan a trip QR and point the camera at ${n>1?'each code in turn (any order) until all '+n+' are ticked off':'this code — or just use the phone camera'}. The trip is added alongside their own trips.</div><div class="sh-qrs">${SN.tripQrs.map((u,k)=>`<figure><img src="${u}" alt="Trip QR ${k+1}">${n>1?`<figcaption>Code ${k+1} of ${n}</figcaption>`:''}</figure>`).join('')}</div></div>`; }
   h+=`<p class="sh-small">Made with <a href="${APP_URL}">NZ Camp Planner</a> on ${esc(fmtDate(today()))}. Campsite details: DOC (CC BY 4.0), Auckland Council website, OpenStreetMap contributors. Times and grades are estimates — check conditions and campsite alerts before you go.</p>`;
@@ -4173,6 +4287,30 @@ function aisleOf(name){ const first=String(name).replace(/^[^:]{0,40}:\s*/,'').s
 function parseIng(s){ const m=String(s).trim().match(/^((?:\d+\s*)?[½¼¾⅓⅔]|\d+(?:\.\d+)?)\s*(g|kg|ml|l|L|tbsp|tsp|cups?|cans?|tins?|packs?|packets?|bags?|jars?|bottles?|loaf|loaves|dozen|bunch(?:es)?|heads?|slices?|blocks?|tubs?|boxes|box|x)?\b\.?\s*(.*)$/);
   if(!m) return {n:null, unit:'', name:String(s).trim()}; const fr={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3}; let q=m[1].replace(/\s+/g,''), n=0; const f=q.match(/[½¼¾⅓⅔]/); if(f){ n=fr[f[0]]+(parseFloat(q)||0); } else n=parseFloat(q);
   return {n, unit:(m[2]||'').toLowerCase().replace(/s$/,''), name:m[3].trim()}; }
+// ----- the shopping list: the meals' ingredients, camp supplies for the kind of trip, and your own extras, in shop order -----
+const SHOP_ORDER=['Camping and hardware shop','Fruit and vege','Meat, fish and chilled','Bread and bakery','Pantry and dry goods','Snacks and drinks','Household and camp supplies','Other','Last stop'];
+const SHOP_BASE=[['Camping and hardware shop','Batteries (AA / AAA)'],['Camping and hardware shop','Lighter','2'],
+  ['Pantry and dry goods','Coffee, tea and sugar','',/coffee|\btea\b/],['Pantry and dry goods','Cooking oil, salt and pepper','',/\boil\b/],['Pantry and dry goods','Tomato sauce and mayo','',/tomato sauce|ketchup/],
+  ['Snacks and drinks','Muesli bars','2 boxes',/muesli bar/],['Snacks and drinks','Crackers and dip','',/cracker/],['Snacks and drinks','Chips','1 multipack',/\bchips\b/],['Snacks and drinks','Scroggin or dried fruit','',/scroggin|dried fruit/],['Snacks and drinks','Biscuits','2 packs',/biscuit/],['Snacks and drinks','Marshmallows and hot chocolate','',/marshmallow/],['Snacks and drinks','Juice boxes or cordial','',/juice|cordial/],
+  ['Household and camp supplies','Toilet paper','2 rolls'],['Household and camp supplies','Paper towels and wet wipes'],['Household and camp supplies','Rubbish and recycling bags'],['Household and camp supplies','Dish soap and a sponge'],['Household and camp supplies','Foil and zip-lock bags'],['Household and camp supplies','Sunscreen'],['Household and camp supplies','Insect repellent']];
+const SHOP_LIGHT=[['Camping and hardware shop','Gas canister for the light stove'],['Camping and hardware shop','Batteries for head torches'],['Pantry and dry goods','Coffee, tea and sugar sachets'],
+  ['Snacks and drinks','Trail snacks: scroggin, muesli bars, chocolate'],['Snacks and drinks','Electrolyte tablets'],['Household and camp supplies','Water treatment tablets'],['Household and camp supplies','Toilet paper and a trowel'],['Household and camp supplies','Sunscreen'],['Household and camp supplies','Insect repellent'],['Household and camp supplies','Rubbish bag to carry out']];
+const shopMix=(base, extra)=>{ const m=new Map(); base.concat(extra).forEach(x=>m.set(x[1], x)); return [...m.values()]; };
+const SHOP_X={
+  drive:shopMix(SHOP_BASE, [['Camping and hardware shop','Gas bottle swap or refill (9 kg)','for the HOTTAP and the stove'],['Camping and hardware shop','Spare gas for the stove'],['Camping and hardware shop','Firewood','only where fires are allowed'],['Household and camp supplies','Toilet paper','4 rolls'],['Household and camp supplies','Biodegradable soap and shampoo','for the shower'],['Last stop','Ice','2–3 bags for the chilly bins — skip it if you run a fridge'],['Last stop','Drinking water','2 × 5 L if the site has none']]),
+  tent:shopMix(SHOP_BASE, [['Camping and hardware shop','Gas for the stove'],['Last stop','Ice','2 bags'],['Last stop','Drinking water','2 × 5 L if the site has none']]),
+  boot:shopMix(SHOP_BASE, [['Camping and hardware shop','Butane gas canisters','2'],['Last stop','Ice','2 bags'],['Last stop','Bottled water','2 × 5 L']]),
+  van:shopMix(SHOP_BASE, [['Camping and hardware shop','Gas bottle checked or swapped'],['Household and camp supplies','Toilet chemicals']]),
+  walkin:SHOP_LIGHT, bike:SHOP_LIGHT,
+  day:[['Snacks and drinks','Snacks for the walk'],['Snacks and drinks','Drinks'],['Household and camp supplies','Sunscreen'],['Household and camp supplies','Insect repellent']]};
+const oldBoot=t=>t.lists.some(l=>l.tpl==='boot');
+function shopStyle(t){ if(t.style && SHOP_X[t.style]) return t.style; const has=k=>t.lists.some(l=>l.tpl===k); return has('drive')?'drive':has('tent')?'tent':has('bootpack')?'boot':has('van')?'van':has('tramp')?'walkin':has('bike')?'bike':null; }
+function shopList(t){ const out=t.meals.length?groceryList(t).map(g=>Object.assign(g, {from:g.meals.join(', ')})):[], st=shopStyle(t), sh=t.shop||{}, hide=sh.hide||{}, have=t.meals.map(m=>(m.ing||[]).join(' ')).join(' ').toLowerCase();
+  if(st && !oldBoot(t)) SHOP_X[st].forEach(([a,n,q,dup])=>{ const k='x'+hash4(n); if(!hide[k] && !(dup && dup.test(have))) out.push({k, text:n+(q?' — '+q:''), aisle:a, from:'Camp supplies', x:1}); });
+  (sh.add||[]).forEach(u=>out.push({k:'u|'+u.id, text:u.n, aisle:aisleOf(u.n), from:'Added by you', x:1}));
+  return out; }
+function shopText(t){ const L2=shopList(t), g2={}, gt=t.groc||{}; L2.forEach(g=>(g2[g.aisle]=g2[g.aisle]||[]).push(g));
+  return 'Shopping list — '+t.name+'\n'+SHOP_ORDER.filter(a=>g2[a]).map(a=>'\n'+a.toUpperCase()+'\n'+g2[a].map(g=>(gt[g.k]?'☑ ':'☐ ')+g.text+(g.raw&&g.raw.length?' — '+g.raw.join('; '):'')).join('\n')).join('\n'); }
 function groceryList(t){ const map2={}, order=[];
   t.meals.forEach(m=>{ const f=mealF(t,m); (m.ing||[]).forEach(x=>{ const s=scaleTxt(x,f), p=parseIng(s), base=p.name.split(/,|\(/)[0].trim().toLowerCase().replace(/\s+/g,' ').replace(/([a-z]{2})(oes|ies|s)$/,(m,a,b)=>a+(b==='oes'?'o':b==='ies'?'y':'')).replace(/ss$/,'ss');
     if(!base) return; if(p.n==null){ const k2='t|'+s.trim().toLowerCase(); if(!map2[k2]){ map2[k2]={k:k2, name:s.trim(), unit:'', n:0, raw:[], meals:[]}; order.push(k2); } if(!map2[k2].meals.includes(m.when||m.dish)) map2[k2].meals.push(m.when||m.dish); return; }
@@ -4189,10 +4327,11 @@ let TDICT=null;
 function tDict(){ if(TDICT) return TDICT; const D={s:{}, i:{}, m:{}}, bad={s:new Set(), i:new Set(), m:new Set()}, soft={s:new Set(), i:new Set(), m:new Set()}; let SOFT=false;
   const put=(k,key,val)=>{ const h=hash4(key); if(SOFT){ if(D[k][h]===undefined){ D[k][h]=val; soft[k].add(h); } else if(soft[k].has(h) && JSON.stringify(D[k][h])!==JSON.stringify(val)) bad[k].add(h); return; } if(D[k][h]!==undefined && D[k][h]!==val) bad[k].add(h); else D[k][h]=val; };
   const str=v=>{ if(typeof v==='string' && v.length>3) put('s', v, v); };
-  Object.values(CL_TPL).forEach(tp=>{ str(tp.name); str(tp.note); (tp.groups||[]).forEach(g=>{ str(g[0]); g[1].forEach(x=>{ put('i', itemKey(x[0],x[1],x[2]), [x[0],x[1]||'',x[2]||'']); str(x[0]); str(x[1]); str(x[2]); }); });
-    (tp.meals||[]).forEach(m=>{ put('m', mealKey(m), m); str(m.when); str(m.dish); str(m.kit); (m.ing||[]).forEach(str); (m.steps||[]).forEach(str); }); });
+  const addTpl=tp=>{ if(!tp) return; str(tp.name); str(tp.note); (tp.groups||[]).forEach(g=>{ str(g[0]); g[1].forEach(x=>{ put('i', itemKey(x[0],x[1],x[2]), [x[0],x[1]||'',x[2]||'']); str(x[0]); str(x[1]); str(x[2]); }); });
+    (tp.meals||[]).forEach(m=>{ put('m', mealKey(m), m); str(m.when); str(m.dish); str(m.kit); (m.ing||[]).forEach(str); (m.steps||[]).forEach(str); }); };
+  ['boot','tent','walk','bike','tramp','van'].forEach(k=>addTpl(CL_TPL[k]));
   // added Nov 2026: the recipe library, and every recipe without its day label (a swapped or re-dated meal still packs small). Never displaces an older entry, so older trip codes still read.
-  SOFT=true; mealLib().forEach(r=>{ const x=cleanMeal(r, ''); put('m', mealKey(x), x); str(x.dish); str(x.kit); (x.ing||[]).forEach(str); (x.steps||[]).forEach(str); });
+  SOFT=true; ['drive','bootpack'].forEach(k=>addTpl(CL_TPL[k])); mealLib().forEach(r=>{ const x=cleanMeal(r, ''); put('m', mealKey(x), x); str(x.dish); str(x.kit); (x.ing||[]).forEach(str); (x.steps||[]).forEach(str); });
   ['s','i','m'].forEach(k=>bad[k].forEach(h=>delete D[k][h])); return TDICT=D; }
 function packTrip(t){ const D=tDict(), S1=v=>{ if(typeof v!=='string' || v.length<=3) return v; const h=hash4(v); return D.s[h]===v?'§'+h:v; }, SA=a=>Array.isArray(a)?a.map(S1):a;
   const c=JSON.parse(JSON.stringify(t));
@@ -4233,12 +4372,12 @@ function importTrip(c){
   fixTrip(t); S.trips.push(t); S.cur=t.id; persist(); rebuild(); refreshAll(); drawRoutes(); openTab('trips'); toast('“'+t.name+'” added to your trips.');
 }
 function shareTrip(t){
-  showModal(`<h3>Share “${esc(t.name)}”</h3><div class="hint">This code holds the trip, its walks and any campsites you added yourself. The other person opens NZ Camp Planner, goes to Settings and pastes it into the box — or scans the QR (Trips → 📷 Scan a trip QR) — it is <b>added</b> to their trips and replaces nothing.</div><textarea id="shCode" rows="5" readonly class="codebox">Making the code…</textarea><div class="btns"><button class="btn" type="button" id="shC">Copy code</button><button class="btn dark" type="button" id="shQ">▦ Show as QR</button><button class="btn ghost" type="button" id="shS">Send</button><button class="btn ghost" type="button" id="shF">Save as a file</button><button class="btn ghost" type="button" data-close>Close</button></div>`);
+  showModal(`<h3>Send a copy of “${esc(t.name)}”</h3><div class="hint">Send them the link. When they open it, the trip — with its walks and any campsites you added yourself — is <b>added</b> to their trips and replaces nothing. Or show the QR and they scan it in <b>Trips → 📷 Scan a trip QR</b>.<br>To plan it together and see each other’s changes, use <b>👥 Share with your crew</b> instead.</div><div class="btns"><button class="btn dark" type="button" id="shS">✉️ Send the link</button><button class="btn" type="button" id="shQ">▦ Show as QR</button><button class="btn ghost" type="button" id="shC">Copy the link</button><button class="btn ghost" type="button" data-close>Close</button></div><div class="hint" id="shInfo">Making the link…</div>`);
   $('shQ').onclick=()=>showTripQr(t);
-  tripCode(t).then(code=>{ $('shCode').value=code;
-    $('shC').onclick=()=>{ try{ navigator.clipboard.writeText(code).then(()=>toast('Trip code copied.'), ()=>{ $('shCode').select(); document.execCommand('copy'); toast('Trip code copied.'); }); }catch(e){ $('shCode').select(); } };
-    $('shS').onclick=()=>{ if(navigator.share) navigator.share({title:'NZ Camp Planner trip: '+t.name, text:code}).catch(()=>{}); else location.href='mailto:?subject='+encodeURIComponent('Camping trip: '+t.name)+'&body='+encodeURIComponent('Paste this into NZ Camp Planner (Settings):\n\n'+code); };
-    $('shF').onclick=()=>deliver(new Blob([code+'\n'], {type:'text/plain'}), safeName(t.name+' - trip code')+'.txt'); });
+  tripCode(t).then(code=>{ const link=APP_URL+'#trip='+code, msg='Here’s our camping trip “'+t.name+'”. Open the link to add it to NZ Camp Planner:'; if($('shInfo')) $('shInfo').textContent='';
+    $('shC').onclick=()=>{ const ok=()=>toast('Link copied — paste it into a message.'), no=()=>toast('Copying was blocked — use Send the link.'); try{ navigator.clipboard.writeText(link).then(ok, no); }catch(e){ no(); } };
+    $('shS').onclick=()=>{ if(navigator.share) navigator.share({title:'Camping trip: '+t.name, text:msg, url:link}).catch(()=>{}); else location.href='mailto:?subject='+encodeURIComponent('Camping trip: '+t.name)+'&body='+encodeURIComponent(msg+'\n\n'+link); }; })
+  .catch(e=>{ if($('shInfo')) $('shInfo').textContent='Could not make the link: '+e.message; });
 }
 // ----- trip QR codes: show (one code, or a short run of codes) and scan (camera, photo or screenshot) -----
 const QR_ONE = 1000, QR_PART = 480;
@@ -4310,7 +4449,7 @@ function scanDone(code){ scanStop(); SCAN=null; offerTrip(code); }
 function offerTrip(code){ readTripCode(code).then(c=>{ const t=c.trip;
     showModal(`<h3>Add this trip?</h3><div class="card ok"><b>“${esc(t.name)}”</b>${t.from?'<br>'+esc(rangeLabel(t.from, t.to)):''}<br>${(t.days||[]).length} day(s) · ${(t.list||[]).length} shortlisted site(s) · ${(c.routes||[]).length} walk(s) · ${(t.meals||[]).length} meal(s)</div><div class="hint">It is added alongside your own trips — nothing you have is replaced.</div><div class="btns"><button class="btn dark wide" type="button" id="ofAdd">＋ Add this trip</button><button class="btn ghost wide" type="button" data-close>Not now</button></div>`);
     $('ofAdd').onclick=()=>{ closeModal(); importTrip(c); }; })
-  .catch(e=>showModal(`<h3>That trip code did not work</h3><div class="hint">${esc(e.message)} Ask for the QR again, or for the code as a message (Share this trip → Copy code).</div><div class="btns"><button class="btn ghost wide" type="button" data-close>Close</button></div>`)); }
+  .catch(e=>showModal(`<h3>That trip code did not work</h3><div class="hint">${esc(e.message)} Ask them for the QR again, or for the trip link (More options → Send a copy).</div><div class="btns"><button class="btn ghost wide" type="button" data-close>Close</button></div>`)); }
 function scanTripQr(first){
   scanStop(); SCAN={parts:{}, id:null, n:0, live:true};
   showModal(`<h3>📷 Scan a trip QR</h3><div class="hint">Point the camera at the trip QR on the other phone or on a printed trip sheet. If it shows several codes in turn, hold steady until they are all ticked off.</div>
@@ -4330,7 +4469,7 @@ function scanTripQr(first){
         else SCAN.tm=setTimeout(tick, 200); };
       tick(); })
     .catch(()=>scanStatus('The camera could not start (permission was not given, or no camera). Use <b>a photo or screenshot</b> instead.')); })
-  .catch(()=>{ if($('scSt')) $('scSt').textContent='The QR reader could not load — check the connection, or paste the code in Settings.'; }); }
+  .catch(()=>{ if($('scSt')) $('scSt').textContent='The QR reader could not load — check the connection, or ask for the trip link instead.'; }); }
 function scanFiles(fs){ if(!fs.length) return; if(!SCAN) scanTripQr(); scanStatus('Reading the picture'+(fs.length>1?'s':'')+'…');
   qrDetector().then(det=>Promise.all(fs.map(f=>new Promise(res=>{ const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ const cv=toCanvas(im); URL.revokeObjectURL(u);
       det(cv).then(r=>{ if(r.length) return res(r); const big=toCanvas(im, 4000); det(big).then(res, ()=>res([])); }, ()=>res([])); }; im.onerror=()=>{ URL.revokeObjectURL(u); res([]); }; im.src=u; })))
@@ -4424,7 +4563,7 @@ function rangePick(o){ // o: {from, to, title, a:'Arrive', b:'Leave', single:'�
     $('rpbox').innerHTML=`<h3 style="margin:0 0 8px">${esc(o.title||'Choose dates')}</h3>
       <div class="rp-head"><div class="${side==='a'?'on':''}" data-side="a"><small>${esc(o.a||'Arrive')}</small><b>${A?fmtDate(A,true):'Add date'}</b></div><div class="${side==='b'?'on':''}" data-side="b"><small>${esc(o.b||'Leave')}</small><b>${B?fmtDate(B,true):'Add date'}</b></div></div>
       <div class="rp-months">${month(base.getFullYear(),base.getMonth(),true)}${month(m2.getFullYear(),m2.getMonth(),false)}</div>
-      <div class="rp-foot"><span class="hint">${A&&B?`<b>${n} night${n===1?'':'s'}</b> · ${fmtDate(A)} – ${fmtDate(B)}`:A?(o.single||'Now tap the day you leave'):'Tap the day you arrive'}</span><button class="btn ghost" type="button" id="rpClear">Clear</button><button class="btn dark" type="button" id="rpDone"${A?'':' disabled'}>Done</button></div>`;
+      <div class="rp-foot"><span class="hint">${A&&B?`<b>${o.days?(n+1)+' days, ':''}${n} night${n===1?'':'s'}</b> · ${fmtDate(A)} – ${fmtDate(B)}`:A?(o.single||'Now tap the day you leave'):'Tap the day you arrive'}</span><button class="btn ghost" type="button" id="rpClear">Clear</button><button class="btn dark" type="button" id="rpDone"${A?'':' disabled'}>Done</button></div>`;
     $('rpbox').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{ base.setMonth(base.getMonth()+ +b.dataset.mv); draw(); });
     $('rpbox').querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{ side=b.dataset.side; draw(); });
     $('rpbox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ const k=b.dataset.d;
@@ -4434,7 +4573,7 @@ function rangePick(o){ // o: {from, to, title, a:'Arrive', b:'Leave', single:'�
     $('rpDone').onclick=()=>{ $('rpick').classList.remove('show'); o.done(A, B||''); }; };
   $('rpick').onclick=e=>{ if(e.target.id==='rpick') $('rpick').classList.remove('show'); };
   draw(); $('rpick').classList.add('show'); }
-const rangeLabel=(a,b,one)=>a?(b?`${fmtDate(a,true)} → ${fmtDate(b,true)} · ${nights(a,b)} night${nights(a,b)===1?'':'s'}`:fmtDate(a,true)+(one?' · '+one:'')):'Tap to choose dates';
+const rangeLabel=(a,b,one)=>a?(b&&b!==a?`${fmtDate(a,true)} → ${fmtDate(b,true)} · ${one==='day trip'?(nights(a,b)+1)+' days, ':''}${nights(a,b)} night${nights(a,b)===1?'':'s'}`:fmtDate(a,true)+(one?' · '+one:'')):'Tap to choose dates';
 function openStay(stayId, siteId){
   const ex=S.stays.find(x=>x.id===stayId), d=ex?clone(ex):{id:uid('s'), site:siteId||'', siteName:'', from:today(), to:'', who:S.set.names||'', rating:0, again:'', notes:'', photos:[]};
   if(!ex && siteId){ const s=BYID[siteId]; if(s){ d.siteName=s.name; d.lat=s.lat; d.lon=s.lon; } }
@@ -4614,31 +4753,26 @@ function restore(c){ PREV={state:clone(S)}; const keepMaps=S.offMaps, keepMaps2=
 // ---------- data tab ----------
 function renderData(){
   const ago=iso=>iso?fmtDate(iso.slice(0,10)):'never';
-  let h=`<div class="btns" style="margin-top:0"><button class="btn ghost wide" type="button" id="dAbout">ⓘ About this planner — data, safety and privacy</button></div><div class="card"><b>Campsite data</b><br>DOC campsites: <b>${DOC.sites.length}</b> (loaded ${ago(DOC.at)})<br>OpenStreetMap: <b>${OSM.sites.length}</b> — North Island ${ago(OSM.at&&OSM.at.north)}, South Island ${ago(OSM.at&&OSM.at.south)}${DUPES?' · '+DUPES+' already in DOC, hidden':''}<br>Our own: <b>${S.my.length}</b></div>
-  <div class="btns"><button class="btn dark wide" type="button" id="dAll"${LOADING.doc||LOADING.osm?' disabled':''}>${LOADING.doc||LOADING.osm?'Loading…':'⟳ Refresh all campsites'}</button><button class="btn ghost" type="button" id="dNorth"${LOADING.osm?' disabled':''}>North Island (OSM)</button><button class="btn ghost" type="button" id="dSouth"${LOADING.osm?' disabled':''}>South Island (OSM)</button><button class="btn ghost wide" type="button" id="dDoc"${LOADING.doc?' disabled':''}>DOC campsites only</button></div>
-  <div class="hint">Sources: DOC Open Spatial Data — Crown Copyright, Department of Conservation Te Papa Atawhai, reused under CC BY 4.0; OpenStreetMap contributors, ODbL. Data can be out of date — always check the DOC page or the operator before you go. Your edits and ticks are kept separately, so refreshing never loses them.</div>
-  <h2>Import sites</h2><div class="hint">GPX or CUP waypoint files, a CSV with lat and lon columns, GeoJSON points, a DOC campsites GeoJSON download (from the DOC Open Spatial Data portal, if live loading fails) or a backup file.</div><div class="btns"><button class="btn" type="button" id="dImp">Import a file</button></div>
-  <h2>Export sites</h2>${lab('Which sites','“Matching filters” is whatever Find is showing right now.','dScope')}<select id="dScope">${opt({filtered:'Sites matching the filters ('+FILTERED.length+')', trip:'The current trip shortlist', been:'Places we have been', mine:'Our own and edited sites', all:'Every loaded site ('+SITES.length+')'}, 'filtered')}</select>
-  <div class="btns"><button class="btn" type="button" id="dGpx">GPX (GPS, phone apps)</button><button class="btn" type="button" id="dCsv">CSV (Excel)</button></div>
-  <h2>Move to another device</h2><div class="card">The transfer code carries only <b>your</b> changes — your sites, edits, ticks, trips, stays and areas — not the DOC or OpenStreetMap data (the other device loads that itself) and not photos (use a full backup file for photos).<br>1. Here: <b>Create code</b>, then Copy, Send, QR or Save.<br>2. On the phone: open this file, go to Settings, paste the code and tap Restore.</div>
-  <div class="btns"><button class="btn dark wide" type="button" id="dMake">Create transfer code</button></div><textarea id="dOut" rows="4" readonly class="codebox" style="margin-top:6px" placeholder="Your code appears here"></textarea><div class="hint" id="dInfo"></div>
-  <div class="btns"><button class="btn" type="button" id="dCopy">Copy code</button><button class="btn ghost" type="button" id="dShare">Send / share</button><button class="btn ghost" type="button" id="dQr">Show as QR</button><button class="btn ghost" type="button" id="dCodeFile">Save code as a file</button></div>
-  <h2>Restore on this device</h2><div class="btns"><button class="btn" type="button" id="dPaste">📋 Paste code</button><button class="btn ghost" type="button" id="dOpen">Open code or backup file</button><button class="btn ghost" type="button" id="dScan">📷 Scan a trip QR</button></div>
-  ${lab('Or paste the code here','Press and hold in the box, then Paste.','dIn')}<textarea id="dIn" rows="4" class="codebox" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="CAMP1. …"></textarea><div id="dCheck"></div>
-  <div class="btns"><button class="btn dark wide" type="button" id="dRestore" disabled>Restore — replaces this device's data</button>${PREV?'<button class="btn ghost wide" type="button" id="dUndo">Undo the last restore</button>':''}</div>
-  <h2>Backups</h2>${(()=>{ const bs=backupState(); return `<div class="card ${bs.current?'ok':hasData()?'warn':''}"><b>Last backup: ${agoTxt(bs.at)}</b>${bs.at&&!bs.current?' — you have made changes since.':''}<br>A backup file holds everything — sites, trips, walks, journal and photos. Keep it somewhere safe (OneDrive, Google Drive, or email it to yourself). To restore, open it with “Open code or backup file” above.</div>`; })()}
-  <div class="hint" id="savedAt2"></div><div class="btns"><button class="btn dark" type="button" id="dBackP">⤓ Back up now (with photos)</button><button class="btn ghost" type="button" id="dBack">Back up without photos</button></div><div class="hint" id="dStore"></div>
-  ${syncReady()?`<h2>Shared trips</h2><div class="card">${S.sync&&S.sync.email?`Signed in as <b>${esc(S.sync.email)}</b>. ${S.trips.filter(t=>t.cloud).length} trip${S.trips.filter(t=>t.cloud).length===1?' is':'s are'} shared live. Share one from <b>Trips → 👥 Share live</b>.`:'Share a trip live with your crew from <b>Trips → 👥 Share live</b> (needs a Google sign-in). Trips you don\'t share stay only on this phone.'}</div>${S.sync&&S.sync.email?'<div class="btns"><button class="btn ghost" type="button" id="dSignOut">Sign out of shared trips</button></div>':''}`:''}
-  <h2>Screen</h2><label class="f" style="font-weight:normal"><input type="checkbox" id="dNight"${S.set.night?' checked':''}> 🌙 Night mode — dim red screen that keeps your night vision at camp</label>
+  let h=`<div class="btns" style="margin-top:0"><button class="btn ghost wide" type="button" id="dAbout">ⓘ About this planner — data, safety and privacy</button></div>
+  <h2>Backups</h2>${(()=>{ const bs=backupState(); return `<div class="card ${bs.current?'ok':hasData()?'warn':''}"><b>Last backup: ${agoTxt(bs.at)}</b>${bs.at&&!bs.current?' — you have made changes since.':''}<br>A backup file holds everything — sites, trips, walks, journal and photos. Keep it somewhere safe (OneDrive, Google Drive, or email it to yourself). To restore, tap “Restore from a backup file” below.</div>`; })()}
+  <div class="hint" id="savedAt2"></div><div class="btns"><button class="btn dark" type="button" id="dBackP">⤓ Back up now (with photos)</button><button class="btn ghost" type="button" id="dBack">Back up without photos</button></div><div class="btns"><button class="btn ghost wide" type="button" id="dOpen">⤒ Restore from a backup file</button>${PREV?'<button class="btn ghost wide" type="button" id="dUndo">Undo the last restore</button>':''}</div><div id="dCheck"></div><div class="hint" id="dStore"></div>
+  ${syncReady()?`<h2>Shared trips</h2><div class="card">${S.sync&&S.sync.email?`Signed in as <b>${esc(S.sync.email)}</b>. ${S.trips.filter(t=>t.cloud).length} trip${S.trips.filter(t=>t.cloud).length===1?' is':'s are'} shared live. Share one from <b>Trips → 👥 Share with your crew</b>.`:'Share a trip live with your crew from <b>Trips → 👥 Share with your crew</b> (needs a Google sign-in). Trips you don\'t share stay only on this phone.'}</div>${S.sync&&S.sync.email?'<div class="btns"><button class="btn ghost" type="button" id="dSignOut">Sign out of shared trips</button></div>':''}`:''}
   <h2>Offline maps</h2>${(()=>{ const M=S.maps||[], n=M.reduce((a,x)=>a+x.n,0), bytes=M.reduce((a,x)=>a+(x.bytes||0),0), old=Object.keys(S.offMaps||{}).length, st=staleMaps().length; return `<div class="card">The <b>NZ street map</b>, <b>NZ Topo50</b> and <b>aerial photos</b> (all from LINZ) can be saved on this device for camping with no signal — tap <b>⬇️ Save maps</b> below, on the map (top right), or in <b>Trips → Ready for no signal</b> for a trip. Each phone keeps its own copy. Places you have already looked at are kept too.<br>${M.length?`Saved now: <b>${n.toLocaleString()}</b> map pieces (${MB(bytes)}) in ${M.length} saved area${M.length>1?'s':''}.`:'No maps saved yet.'}${old?`<br>Plus maps saved by the older version for ${old} trip${old>1?'s':''} (Topo50 only).`:''}${st?`<br><b style="color:var(--red)">${st} saved area${st>1?'s are':' is'} over 6 months old — refresh on Wi-Fi.</b>`:''}</div><div class="btns"><button class="btn dark" type="button" id="dSaveMaps">⬇️ Save maps</button>${M.length||old?'<button class="btn red" type="button" id="dClearMaps">Delete all saved maps</button>':''}</div>`; })()}
-  ${lab('LINZ access key (only if asked)','The LINZ maps use the planner’s own access key. Only if the planner says LINZ needs a key: open basemaps.linz.govt.nz, copy its map link (it contains api=…), and paste it here.','dLinz')}<div class="row"><input type="text" id="dLinz" value="${esc(S.set.linzKey||'')}" placeholder="Paste a LINZ link or key"><button class="btn ghost" type="button" id="dLinzOk" style="flex:0 0 auto">Save</button></div>
-  <h2>Our settings</h2>${lab('Who camps','Names used on new journal entries, e.g. “Dad and Mia”.','sNames')}<input type="text" id="sNames" value="${esc(S.set.names)}">
+  <h2>Our settings</h2><label class="f" style="font-weight:normal"><input type="checkbox" id="dNight"${S.set.night?' checked':''}> 🌙 Night mode — dim red screen that keeps your night vision at camp</label>
+  ${lab('Who camps','Names used on new journal entries, e.g. “Dad and Mia”.','sNames')}<input type="text" id="sNames" value="${esc(S.set.names)}">
   <div class="row"><div>${lab('Adults','Default for new trips.','sAd')}<input type="number" min="0" id="sAd" value="${esc(S.set.adults)}"></div><div>${lab('Children','Default for new trips (5–17 years).','sCh')}<input type="number" min="0" id="sCh" value="${esc(S.set.children)}"></div></div>
   ${lab('How we camp','Tent campers hide self-contained-only sites by default. Self-contained vehicle owners see them.','sVeh')}<select id="sVeh">${opt({tent:'Tent or non-self-contained vehicle', sc:'Certified self-contained vehicle'}, S.set.vehicle)}</select>
   <label class="f" style="font-weight:normal;color:var(--dark)"><input type="checkbox" id="sHid"${S.filt.showHidden?' checked':''}> Show sites we have hidden</label>
   <details class="grp"><summary>Price guide by type</summary><div class="in"><div class="hint">Used when a site has no price of its own. DOC figures are the 2025/26 category fees from doc.govt.nz — individual campsites vary, so check the site page. Leave holiday parks blank or add your usual figure.</div>
   <table class="kvt"><tr><th>Type</th><td><b>Adult $ (min–max)</b> · <b>Child $</b></td></tr>${Object.keys(TYPES).map(k=>{ const g=S.set.price[k]||{}; const v=(r,i)=>r?r[i]:''; return `<tr><th>${esc(TYPES[k].s)}</th><td><div class="row"><input type="number" min="0" step="0.5" data-pg="${k}|a|0" value="${v(g.a,0)}" aria-label="Adult min"><input type="number" min="0" step="0.5" data-pg="${k}|a|1" value="${v(g.a,1)}" aria-label="Adult max"><input type="number" min="0" step="0.5" data-pg="${k}|c|0" value="${v(g.c,0)}" aria-label="Child min"><input type="number" min="0" step="0.5" data-pg="${k}|c|1" value="${v(g.c,1)}" aria-label="Child max"></div></td></tr>`; }).join('')}</table>
   <div class="btns"><button class="btn ghost wide" type="button" id="pgReset">Reset to the DOC guide</button></div></div></details>
+  <h2>Campsite data</h2><div class="card">DOC campsites: <b>${DOC.sites.length}</b> (loaded ${ago(DOC.at)})<br>OpenStreetMap: <b>${OSM.sites.length}</b> — North Island ${ago(OSM.at&&OSM.at.north)}, South Island ${ago(OSM.at&&OSM.at.south)}${DUPES?' · '+DUPES+' already in DOC, hidden':''}<br>Our own: <b>${S.my.length}</b></div>
+  <div class="btns"><button class="btn dark wide" type="button" id="dAll"${LOADING.doc||LOADING.osm?' disabled':''}>${LOADING.doc||LOADING.osm?'Loading…':'⟳ Refresh all campsites'}</button><button class="btn ghost" type="button" id="dNorth"${LOADING.osm?' disabled':''}>North Island (OSM)</button><button class="btn ghost" type="button" id="dSouth"${LOADING.osm?' disabled':''}>South Island (OSM)</button><button class="btn ghost wide" type="button" id="dDoc"${LOADING.doc?' disabled':''}>DOC campsites only</button></div>
+  <div class="hint">Sources: DOC Open Spatial Data — Crown Copyright, Department of Conservation Te Papa Atawhai, reused under CC BY 4.0; OpenStreetMap contributors, ODbL. Data can be out of date — always check the DOC page or the operator before you go. Your edits and ticks are kept separately, so refreshing never loses them.</div>
+  <details class="grp"><summary>Import or export sites (GPX, CSV)</summary><div class="in"><h2>Import sites</h2><div class="hint">GPX or CUP waypoint files, a CSV with lat and lon columns, GeoJSON points, a DOC campsites GeoJSON download (from the DOC Open Spatial Data portal, if live loading fails) or a backup file.</div><div class="btns"><button class="btn" type="button" id="dImp">Import a file</button></div>
+  <h2>Export sites</h2>${lab('Which sites','“Matching filters” is whatever Find is showing right now.','dScope')}<select id="dScope">${opt({filtered:'Sites matching the filters ('+FILTERED.length+')', trip:'The current trip shortlist', been:'Places we have been', mine:'Our own and edited sites', all:'Every loaded site ('+SITES.length+')'}, 'filtered')}</select>
+  <div class="btns"><button class="btn" type="button" id="dGpx">GPX (GPS, phone apps)</button><button class="btn" type="button" id="dCsv">CSV (Excel)</button></div></div></details>
+  <details class="grp"><summary>LINZ access key — only if the planner asks for one</summary><div class="in">${lab('LINZ access key (only if asked)','The LINZ maps use the planner’s own access key. Only if the planner says LINZ needs a key: open basemaps.linz.govt.nz, copy its map link (it contains api=…), and paste it here.','dLinz')}<div class="row"><input type="text" id="dLinz" value="${esc(S.set.linzKey||'')}" placeholder="Paste a LINZ link or key"><button class="btn ghost" type="button" id="dLinzOk" style="flex:0 0 auto">Save</button></div></div></details>
   <h2>Start again</h2><div class="btns"><button class="btn red wide" type="button" id="dWipe">Delete all our data on this device</button></div><div class="hint">Removes our sites, ticks, trips, stays, photos and areas from this browser. Make a backup first.</div>`;
   $('dataBody').innerHTML=h; savedNote(); $('dAbout').onclick=showAbout;
   if(navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e=>{ const el=$('dStore'); if(el) el.textContent='Browser storage used: '+(e.usage/1048576).toFixed(1)+' MB of about '+Math.round(e.quota/1048576)+' MB available.'; }).catch(()=>{});
@@ -4647,22 +4781,7 @@ function renderData(){
   const exp=(fmt)=>{ const sc=$('dScope').value, list=scopeList(sc); if(!list.length){ toast('No sites in that selection.'); return; } const nm='NZ campsites - '+$('dScope').selectedOptions[0].textContent.replace(/\s*\(\d+\)$/,'');
     if(fmt==='gpx') deliver(new Blob([gpxDoc(list, nm)], {type:'application/gpx+xml'}), safeName(nm)+'.gpx'); else deliver(new Blob([csvDoc(list)], {type:'text/csv'}), safeName(nm)+'.csv'); };
   $('dGpx').onclick=()=>exp('gpx'); $('dCsv').onclick=()=>exp('csv');
-  const ensure=fn=>{ if(lastCode) fn(lastCode); else makeCode().then(c=>{ lastCode=c; $('dOut').value=c; fn(c); }); };
-  $('dMake').onclick=()=>makeCode().then(c=>{ lastCode=c; $('dOut').value=c; $('dInfo').textContent=c.length.toLocaleString()+' characters. Make a new code after any more changes.'; $('dOut').select(); });
-  $('dCopy').onclick=()=>ensure(c=>{ const ok=()=>toast('Transfer code copied.'); try{ navigator.clipboard.writeText(c).then(ok, ()=>{ $('dOut').select(); document.execCommand('copy'); ok(); }); }catch(e){ $('dOut').select(); toast('Select the code and copy it.'); } });
-  $('dShare').onclick=()=>ensure(c=>{ if(navigator.share) navigator.share({title:'NZ Camp Planner transfer code', text:c}).catch(()=>{}); else location.href='mailto:?subject='+encodeURIComponent('NZ Camp Planner transfer code')+'&body='+encodeURIComponent(c); });
-  $('dCodeFile').onclick=()=>ensure(c=>deliver(new Blob([c+'\n'], {type:'text/plain'}), 'NZ Camp Planner - transfer code.txt'));
-  $('dQr').onclick=()=>ensure(c=>{ if(c.length>2900){ toast('Too much for one QR code — use Copy, Send or Save instead.', 6000); return; }
-    loadScript(LIB.qr).then(()=>{ const q=qrcode(0,'L'); q.addData(c); q.make(); const n=q.getModuleCount(), sc=Math.max(3, Math.floor(560/(n+8))), cv=document.createElement('canvas'); cv.width=cv.height=(n+8)*sc; const x=cv.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cv.width,cv.height); x.fillStyle='#000'; for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+4)*sc,(r+4)*sc,sc,sc);
-      showModal('<h3>Transfer code</h3><div class="hint">Point the phone camera at this, copy the text it shows, then paste it in Settings → Restore on the phone.</div><div id="qrc"></div><div class="btns"><button class="btn ghost wide" type="button" data-close>Close</button></div>'); $('qrc').appendChild(cv); }).catch(()=>toast('The QR tool could not load — use Copy or Send.')); });
-  const check=()=>{ const v=$('dIn').value.trim(); PENDING=null; $('dRestore').disabled=true; if(!v){ $('dCheck').innerHTML=''; return; }
-    if(/CAMPT[012]\./.test(v)){ readTripCode(v).then(c=>{ const t=c.trip; $('dCheck').innerHTML=`<div class="card ok"><b>Trip code is valid:</b> “${esc(t.name)}”${t.from?' · '+esc(fmtDate(t.from)):''} · ${(t.days||[]).length} day(s) · ${(c.routes||[]).length} walk(s). Adding it keeps everything you already have.<div class="btns"><button class="btn dark wide" type="button" id="dAddTrip">＋ Add this trip</button></div></div>`; $('dAddTrip').onclick=()=>{ importTrip(c); $('dIn').value=''; }; }).catch(e=>{ $('dCheck').innerHTML=missHtml('This code cannot be used', [e.message]); }); return; }
-    readCode(v).then(c=>{ PENDING=c; $('dCheck').innerHTML='<div class="card ok"><b>Code is valid.</b> It holds:<br>'+summary(c)+'</div>'; $('dRestore').disabled=false; }).catch(e=>{ $('dCheck').innerHTML=missHtml('This code cannot be used', [e.message]); }); };
-  $('dIn').oninput=check; $('dIn').addEventListener('paste', ()=>setTimeout(check, 30));
-  $('dPaste').onclick=()=>{ const fail=()=>{ toast('Paste was blocked. Press and hold in the box below and choose Paste.'); $('dIn').focus(); }; try{ navigator.clipboard.readText().then(t=>{ if(!/CAMPT?[012]\./.test(t||'')){ toast('The clipboard does not hold a transfer or trip code.'); return; } $('dIn').value=t.trim(); check(); }, fail); }catch(e){ fail(); } };
-  $('dOpen').onclick=()=>pickFile('.txt,.json', f=>handleFile(f));
-  $('dScan').onclick=()=>scanTripQr();
-  $('dRestore').onclick=()=>{ if(!PENDING) return; arm($('dRestore'), 'Tap again — this replaces all our data on this device', ()=>{ const c=PENDING; PENDING=null; restore(c); }); };
+  $('dOpen').onclick=()=>pickFile('.json,.txt', f=>handleFile(f));
   if($('dUndo')) $('dUndo').onclick=()=>arm($('dUndo'), 'Tap again to undo the restore', ()=>{ S=PREV.state; PREV=null; migrate(); persist(); rebuild(); renderFilters(); refreshAll(); drawAreas(); renderData(); toast('Restore undone.'); });
   $('dBack').onclick=()=>{ deliver(new Blob([JSON.stringify(payload())], {type:'application/json'}), 'NZ Camp Planner backup '+today()+'.json'); S.bk={at:Date.now(), sig:dataSig()}; persist(); renderData(); };
   $('dBackP').onclick=backupNow;
@@ -4681,11 +4800,15 @@ function renderData(){
   $('dWipe').onclick=()=>arm($('dWipe'), 'Tap again — deletes everything of ours on this device', ()=>{ PREV={state:clone(S)}; S=defaults(); persist(); pClear().catch(()=>{}); rebuild(); renderFilters(); refreshAll(); drawAreas(); renderData(); toast('All our data deleted. (Photos cannot be undone; the rest can with “Undo the last restore”.)', 7000); });
 }
 function pickFile(accept, fn){ const i=$('fileIn'); i.value=''; i.accept=accept; i.onchange=()=>{ const f=i.files[0]; if(f) fn(f); }; i.click(); }
+function showRestore(c, what){ openTab('data'); PENDING=c; const box=$('dCheck'); if(!box) return;
+  box.innerHTML=`<div class="card ok"><b>${esc(what)} is good.</b> It holds:<br>${summary(c)}</div><div class="btns"><button class="btn dark wide" type="button" id="dRestore">Restore — replaces this device’s data</button><button class="btn ghost wide" type="button" id="dRestX">Cancel</button></div>`;
+  $('dRestore').onclick=()=>{ if(!PENDING) return; arm($('dRestore'), 'Tap again — this replaces all our data on this device', ()=>{ const x=PENDING; PENDING=null; restore(x); }); };
+  $('dRestX').onclick=()=>{ PENDING=null; box.innerHTML=''; }; box.scrollIntoView({block:'center'}); }
 function handleFile(f){ const r=new FileReader(); r.onload=()=>{ const txt=String(r.result||'');
   try{
-    if(/CAMPT?[012]\./.test(txt) && !/^\s*\{/.test(txt)){ openTab('data'); $('dIn').value=txt.match(/CAMPT?[012]\.[A-Za-z0-9_-]+/)[0]; $('dIn').dispatchEvent(new Event('input')); toast('Code loaded — check the summary, then tap Restore.'); return; }
+    if(/CAMPT?[012]\./.test(txt) && !/^\s*\{/.test(txt)){ const code=txt.match(/CAMPT?[012]\.[A-Za-z0-9_-]+/)[0]; if(/^CAMPT/.test(code)) offerTrip(code); else readCode(code).then(c=>showRestore(c, 'That code')).catch(e=>toast(e.message, 7000)); return; }
     const res=importText(txt, f.name);
-    if(res.backup){ openTab('data'); PENDING=res.backup; $('dCheck').innerHTML='<div class="card ok"><b>Backup file is valid.</b> It holds:<br>'+summary(res.backup)+'</div>'; $('dRestore').disabled=false; $('dRestore').scrollIntoView({block:'center'}); return; }
+    if(res.backup){ showRestore(res.backup, 'The backup file'); return; }
     if(res.doc){ if(!res.doc.length) throw new Error('No campsites found in that DOC file.'); DOC={at:new Date().toISOString(), src:'file '+f.name, sites:res.doc}; saveCache('doc', DOC); rebuild(); refreshAll(); renderData(); toast(res.doc.length+' DOC campsites loaded from the file.'); return; }
     persist(); rebuild(); refreshAll(); drawRoutes();
     if(res.routes){ openTab('areas'); const r=S.routes.find(x=>x.id===openRoute); if(r){ fitRoute(r); if(!r.ele) fetchEle(r); } }
@@ -5230,7 +5353,7 @@ function mergeTrip(local, base, remote) {
   });
   return { out, clash };
 }
-const KEYNAME = { name: 'the trip name', days: 'the day plan', list: 'the shortlist', meals: 'the meals', lists: 'the checklists', from: 'the dates', to: 'the dates', safety: 'the safety details', notes: 'the notes', checks: 'the before-you-go ticks' };
+const KEYNAME = { shop: 'the shopping list', groc: 'the shopping ticks', name: 'the trip name', days: 'the day plan', list: 'the shortlist', meals: 'the meals', lists: 'the checklists', from: 'the dates', to: 'the dates', safety: 'the safety details', notes: 'the notes', checks: 'the before-you-go ticks' };
 function onRemote(docs, fromCache) {
   SYNC.fromCache = fromCache; SYNC.err = ''; let changed = false, msgs = [];
   docs.forEach(d => {
@@ -5320,7 +5443,7 @@ async function doJoin(id) {
 setTimeout(() => { if (syncReady() && S.sync && S.sync.email) syncStart(); }, 1200);
 
 // ---------- first-time flow: a short welcome, a step-by-step new trip, and easy ways back ----------
-const STYLE_ICON = { boot: '🚗', tent: '⛺', walkin: '🎒', van: '🚐', bike: '🚲', day: '☀️' };
+const STYLE_ICON = { drive: '🏕️', boot: '🚗', tent: '⛺', walkin: '🎒', van: '🚐', bike: '🚲', day: '☀️' };
 function showWelcome() {
   const inst = instWanted(true) && isPhoneish() && (isIOS || isAndroid) ? instCard('wl') : '';
   showModal(`<div class="wl">
@@ -5362,7 +5485,7 @@ function tripWizard() {
     showModal(`<div class="wz"><div class="wzdots" aria-label="Step ${step + 1} of ${steps.length}">${steps.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>${body}
       <div class="wzbtns"><button type="button" class="btn ghost" id="wzBack">${step ? '‹ Back' : 'Cancel'}</button>${k !== 'name' && !last ? '<button type="button" class="btn ghost" id="wzSkip">Skip</button>' : ''}<button type="button" class="btn dark" id="wzNext">${last ? (W.start ? 'Create trip ✓' : 'Skip and create ✓') : 'Next ›'}</button></div></div>`);
     const nm = $('wzName'); if (nm) { setTimeout(() => nm.focus(), 60); nm.oninput = () => { W.name = nm.value; }; nm.onkeydown = e => { if (e.key === 'Enter') $('wzNext').click(); }; }
-    if ($('wzDates')) $('wzDates').onclick = () => rangePick({ from: W.from, to: W.to, title: 'Trip dates', a: 'Leave', b: 'Home', single: 'Day trip — or tap the day you come home', done: (a, b) => { W.from = a; W.to = b || a; step++; draw(); } });
+    if ($('wzDates')) $('wzDates').onclick = () => rangePick({ from: W.from, to: W.to, title: 'Trip dates', a: 'Leave', b: 'Home', single: 'Day trip — or tap the day you come home', days: true, done: (a, b) => { W.from = a; W.to = b || a; step++; draw(); } });
     document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const [f, d] = b.dataset.sp.split('|'); W[f] = Math.max(f === 'adults' ? 1 : 0, Math.min(20, W[f] + +d)); draw(); });
     document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { W.style = b.dataset.st; step++; draw(); });
     if ($('wzMe')) $('wzMe').onclick = () => { if (!navigator.geolocation) { toast('Location is not available on this device.'); return; } toast('Finding where you are…'); navigator.geolocation.getCurrentPosition(p => { W.start = { lat: +p.coords.latitude.toFixed(5), lon: +p.coords.longitude.toFixed(5), label: 'Home' }; draw(); }, () => toast('Could not get your location — search a town instead.', 5000), { timeout: 12000 }); };
@@ -5392,6 +5515,7 @@ function tripTop(t) {
   if (!t.list.length) next.push(['🔍', 'Find campsites you like, then tap ＋ Add to trip', 'nFind', 'Find campsites']);
   else if (n > 0 && empty) next.push(['🌙', `Pick where you sleep ${empty === 1 ? 'one night' : 'each of the ' + empty + ' nights'}`, 'nDays', 'Choose campsites']);
   if (!t.start) next.push(['🏠', 'Set where you start from (for drive times)', 'nStart', 'Set start']);
+  if (t.days.length > 1 && !t.meals.length) next.push(['🍳', 'Plan the meals — the shopping list builds itself from them', 'nMeals', 'Plan meals']);
   if (!next.length) next.push(['👥', 'Share it with your crew, or make the trip sheet', 'nShare', 'Share live']);
   h += `<div class="tnext"><div class="tnh">${next.length && next[0][2] === 'nShare' ? 'Looking good — what next' : 'Next step'}</div>${next.slice(0, 2).map(x => `<div class="tnr"><span class="tni">${x[0]}</span><span class="tnt">${esc(x[1])}</span><button type="button" class="btn dark" id="${x[2]}">${esc(x[3])}</button></div>`).join('')}</div>`;
   return h;
@@ -5404,6 +5528,7 @@ function bindTripTop(t) {
   if ($('nDays')) $('nDays').onclick = () => { TRIP_OPEN.add('days'); renderTrips(); setTimeout(() => { const d = document.querySelector('[data-sec="days"]'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); };
   if ($('nStart')) $('nStart').onclick = () => placeSearch(ll => { t.start = ll; persist(); refresh(); renderTrips(); toast('Start point set.'); });
   if ($('nShare')) $('nShare').onclick = () => liveShare(t);
+  if ($('nMeals')) $('nMeals').onclick = () => { TRIP_OPEN.add('meals'); renderTrips(); setTimeout(() => { const d = document.querySelector('[data-sec="meals"]'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); };
 }
 // ---- the map: a big search bar, fewer buttons, and the credits tucked away ----
 (function mapTidy() {
