@@ -3931,7 +3931,7 @@ function tripMissing(t){ const m=[]; if(!t.name.trim()) m.push('A name for the t
 function sec(key, title, count, body){ return `<details class="grp tsec" data-sec="${key}"${TRIP_OPEN.has(key)?' open':''}><summary>${title}${count!=null?`<span class="n">${count}</span>`:''}</summary><div class="in">${body}</div></details>`; }
 function renderTrips(){
   const sc=$('scroll').scrollTop; S.trips.forEach(fixTrip);
-  const t=trip(); let h=`<div class="tchips">${S.trips.map(x=>`<button type="button" class="chip${x.id===S.cur?' on':''}" data-trip="${x.id}">${esc(x.name)}</button>`).join('')}<button type="button" class="chip" id="tNew">＋ New trip</button><button type="button" class="chip" id="tScan">📷 Scan a trip QR</button></div>`;
+  const t=trip(); let h=`<div class="tchips">${S.trips.map(x=>`<button type="button" class="chip${x.id===S.cur?' on':''}" data-trip="${x.id}">${esc(x.name)}</button>`).join('')}<button type="button" class="chip" id="tNew">＋ New trip</button><button type="button" class="chip" id="tScan">📷 Scan a trip QR</button><button type="button" class="chip" data-shapp>📲 Share this app</button></div>`;
   if(!t){ h+=`<div class="tempty"><div class="tei">🏕️</div><b>No trips yet</b><p>A trip holds your dates, campsites, walks, food and checklists — and you can share it with your crew.</p><button class="btn dark wide big" type="button" id="tStart">＋ Plan a new trip</button><button class="btn ghost wide" type="button" id="tSample">See an example trip</button></div>`; $('tripBody').innerHTML=h; bindTrips(); return; }
   const n=nights(t.from,t.to), miss=tripMissing(t), tt=tripTotals(t), P={}, put=(k,title,count,body)=>{ P[k]={title,count,body}; };
   const td=todayDay(); if(td){ const site=BYID[td.d.stay], lastDay=td.i===td.t.days.length-1;
@@ -4595,6 +4595,19 @@ function parseTripQr(txt){ txt=String(txt||'').trim();
   m=txt.match(/#tq=([a-z0-9]+)\.(\d+)\.(\d+)\.([A-Za-z0-9._-]+)$/); if(m) return {id:m[1], i:+m[2], n:+m[3], part:m[4]};
   return null; }
 let QR_SHOW=null;
+// ---------- share the app itself (not a trip) ----------
+function shareApp(){
+  showModal(`<h3>Share this app</h3><div class="hint">It’s free and there’s nothing to buy or sign up for. They open the link, then add it to their home screen.</div>
+    <div class="btns">${navigator.share?'<button class="btn tnextbtn wide" type="button" id="saSend">Send the link</button>':''}<button class="btn ${navigator.share?'ghost':'dark'} wide" type="button" id="saCopy">Copy the link</button></div>
+    <div id="saQr" class="qrwrap"></div>
+    <div class="card"><b>To put it on their phone</b><br><b>Android:</b> open the link in Chrome, tap ⋮, then <b>Add to Home screen</b>.<br><b>iPhone:</b> open the link in Safari, tap Share, then <b>Add to Home Screen</b>.</div>
+    <div class="hint">This shares the app only, not your trips. To plan a trip together, open the trip and tap <b>👥 Share with your crew</b> in the last step.</div>
+    <div class="btns"><button class="btn ghost wide" type="button" data-close>Close</button></div>`);
+  if($('saSend')) $('saSend').onclick=()=>navigator.share({title:'NZ Camp Planner', text:'This is the camping planner I use. Open the link, then add it to your home screen:', url:APP_URL}).catch(()=>{});
+  $('saCopy').onclick=()=>{ const no=()=>toast('Could not copy. The address is '+APP_URL, 9000); if(!navigator.clipboard) return no(); navigator.clipboard.writeText(APP_URL).then(()=>toast('Link copied. Paste it into a message.')).catch(no); };
+  loadScript(LIB.qr).then(()=>{ const b=$('saQr'); if(!b) return; b.appendChild(qrCanvas(APP_URL, 200, 'M')); const c=document.createElement('div'); c.className='hint'; c.style.textAlign='center'; c.textContent='Or they can point their phone camera at this.'; b.appendChild(c); }).catch(()=>{});
+}
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-shapp]')) shareApp(); });
 function showTripQr(t){
   tripCode(t).then(code=>loadScript(LIB.qr).then(()=>{
     const texts=tripQrTexts(code), many=texts.length>1, cvs=texts.map(s=>qrCanvas(s, Math.min(560, innerWidth-60)));
@@ -4954,7 +4967,7 @@ function restore(c){ PREV={state:clone(S)}; const keepMaps=S.offMaps, keepMaps2=
 // ---------- data tab ----------
 function renderData(){
   const ago=iso=>iso?fmtDate(iso.slice(0,10)):'never';
-  let h=`<div class="btns" style="margin-top:0"><button class="btn ghost wide" type="button" id="dAbout">ⓘ About this planner — data, safety and privacy</button></div>
+  let h=`<div class="btns" style="margin-top:0"><button class="btn dark wide" type="button" data-shapp>📲 Share this app</button><button class="btn ghost wide" type="button" id="dAbout">ⓘ About this planner — data, safety and privacy</button></div>
   <h2>Backups</h2>${(()=>{ const bs=backupState(); return `<div class="card ${bs.current?'ok':hasData()?'warn':''}"><b>Last backup: ${agoTxt(bs.at)}</b>${bs.at&&!bs.current?' — you have made changes since.':''}<br>A backup file holds everything — sites, trips, walks, journal and photos. Keep it somewhere safe (OneDrive, Google Drive, or email it to yourself). To restore, tap “Restore from a backup file” below.</div>`; })()}
   <div class="hint" id="savedAt2"></div><div class="btns"><button class="btn dark" type="button" id="dBackP">⤓ Back up now (with photos)</button><button class="btn ghost" type="button" id="dBack">Back up without photos</button></div><div class="btns"><button class="btn ghost wide" type="button" id="dOpen">⤒ Restore from a backup file</button>${PREV?'<button class="btn ghost wide" type="button" id="dUndo">Undo the last restore</button>':''}</div><div id="dCheck"></div><div class="hint" id="dStore"></div>
   ${syncReady()?`<h2>Shared trips</h2><div class="card">${S.sync&&S.sync.email?`Signed in as <b>${esc(S.sync.email)}</b>. ${S.trips.filter(t=>t.cloud).length} trip${S.trips.filter(t=>t.cloud).length===1?' is':'s are'} shared live. Share one from <b>Trips → 👥 Share with your crew</b>.`:'Share a trip live with your crew from <b>Trips → 👥 Share with your crew</b> (needs a Google sign-in). Trips you don\'t share stay only on this phone.'}</div>${S.sync&&S.sync.email?'<div class="btns"><button class="btn ghost" type="button" id="dSignOut">Sign out of shared trips</button></div>':''}`:''}
@@ -5662,6 +5675,7 @@ function showWelcome() {
       <li><b>Share</b> it live with your crew, or print a trip sheet for someone at home.</li>
       <li><b>Save maps</b> (⬇️ on the map) so it all works with no signal.</li></ol>
       <div class="hint">Everything is saved on this device. Tap <b>?</b> at the top any time to see this again.</div></details>
+    <button type="button" class="btn ghost wide" data-shapp style="width:100%;margin-bottom:8px">📲 Share this app</button>
     <button type="button" class="linkbtn" id="wlAbout">About the data and safety</button></div>`);
   const done = () => { S.seen = true; persist(); };
   bindInst($('mbox'));
