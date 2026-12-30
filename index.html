@@ -48,6 +48,8 @@
   .trail .tsec > .in > h2:first-child { margin-top:0; }
   .tgo { margin-top:16px; } .tgo .btn { width:100%; }
   .trail .tsec { scroll-margin-top:64px; }
+  .fsr { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; } .fsr .stepper { margin:6px 0; }
+  .clei .clmv { grid-column:1 / -1; justify-self:start; width:auto; max-width:100%; font-size:12px; padding:4px 6px; margin-bottom:4px; }
   .swapc { border-left:5px solid var(--mark); background:#FFF5EC; } .swapc .btn { width:100%; margin-top:4px; }
   .trail .clg { text-transform:none; letter-spacing:0; font:800 14px/1.25 'Nunito Trail', Arial, sans-serif; color:var(--bush); }
   .trail details.meal .when { text-transform:none; letter-spacing:0; font-size:12px; font-weight:bold; color:var(--mark); }
@@ -3777,6 +3779,13 @@ CL_TPL.bootpack={name:'Car boot camping — packing', base:2, note:'Amounts are 
   ['Buy only if not at home',CL_TPL.boot.groups[10][1].concat([['Headlamps','2'],['Camp lantern','1']])],
   ['Cooking',CL_TPL.boot.groups[11][1]],['Eating',CL_TPL.boot.groups[12][1]],['Sleeping and camp',CL_TPL.boot.groups[13][1]]]};
 CL_TPL.boot.hidden=true;
+CL_TPL.fest={name:'Festival — packed by trolley load', note:'Load 1 goes down first so the tent is up before anything else. Heavy things low and over the wheels, soft things on top, strap it down. To change loads, tap Edit list and use the Move menu under an item.', groups:[
+  ['Before you leave home',[['Tickets saved on your phone, with a screenshot',''],['Camping and parking passes',''],['Festival rules checked','','Gas cookers, alcohol, glass, gazebos and gate times'],['Trolley test: tyres pumped, wheels and handle sound','','Load it up and pull it around the block'],['Phones and power banks charged',''],['Maps saved in this app','']]],
+  ['Load 1 — trolley, shelter and beds',[['Straps or bungee cords for the trolley',''],['Tarp to cover the load','','Doubles as a groundsheet or shade'],['Tent, poles and pegs',''],['Mallet and spare pegs',''],['Airbeds or mats','one each'],['Air pump (charged)',''],['Sleeping bags','one each'],['Pillows','one each'],['Flag or ribbon for the tent','','So you can find it in the dark']]],
+  ['Load 2 — food, water and kitchen',[['Chilly bin','','Freeze water bottles at home and use them as the ice'],['Water containers','','Fill them at camp if there is a tap — water is 1 kg a litre'],['Food box',''],['Small stove and gas','','Only if the festival allows it'],['One pot, one pan, lighter',''],['Plates, mugs and cutlery','one set each'],['Sharp knife and small board','','Check the rules — knives may be refused'],['Dish soap, sponge and tea towel',''],['Rubbish bags','']]],
+  ['Load 3 — comfort and clothes',[['Camp chairs','one each'],['Shade or small gazebo','','If allowed — with guy ropes'],['Picnic rug',''],['Lantern or string lights',''],['Clothes bags','one each'],['Warm layers for the night',''],['Rain jackets',''],['Togs and towels',''],['Covered shoes and jandals',''],['Toiletries, toilet paper and wet wipes',''],['Duct tape and cable ties','','Fixes tents and trolleys']]],
+  ['Carry on you — not in the trolley',[['Tickets and photo ID',''],['Phone, power bank and cable',''],['Bank card and a little cash',''],['Car key','one person, plus a spare with someone else'],['Any medication',''],['Sunscreen and hats',''],['Water bottles','one each'],['Earplugs','one pair each — earmuffs for young children'],['Head torches','one each'],['Small first aid kit','']]],
+  ['Leave in the car',[['Clean, dry clothes for the drive home',''],['Spare water and snacks',''],['Second box of food and drinks','','Fetch it on a later trip instead of lugging it all at once'],['Jumper leads or a jump starter',''],['Nothing valuable on show','']]]]};
 // ----- portions: recipes and food lists scale to the group -----
 const FRAC={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
 function portions(t){ const kp=t.kidPortion==null||t.kidPortion===''?0.75:+t.kidPortion, p=(+t.adults||0)+(+t.children||0)*kp; return p>0?p:2; }
@@ -3801,9 +3810,9 @@ function scaleTxt(s,f){
 const listF=(t,l)=>l.base && l.scale!==false ? portions(t)/l.base : 1;
 const mealF=(t,m)=>m.serves ? portions(t)/m.serves : 1;
 const portTxt=v=>{ const r=Math.round(v*4)/4; return fmtNum(r); };
-const STYLES={drive:{t:'Car camping — big tent and all the gear', lists:['drive','walk']}, tent:{t:'Tent at a campground', lists:['tent','walk']}, boot:{t:'Car boot camping', lists:['bootpack','walk']}, walkin:{t:'Walk-in camping / tramping', lists:['tramp']}, van:{t:'Campervan / self-contained', lists:['van','walk']}, bike:{t:'Bikepacking — ride between camps', lists:['bike']}, day:{t:'Day trip — no overnight', lists:['walk']}};
+const STYLES={fest:{t:'Festival — park and trolley it in', lists:['fest']}, drive:{t:'Car camping — big tent and all the gear', lists:['drive','walk']}, tent:{t:'Tent at a campground', lists:['tent','walk']}, boot:{t:'Car boot camping', lists:['bootpack','walk']}, walkin:{t:'Walk-in camping / tramping', lists:['tramp']}, van:{t:'Campervan / self-contained', lists:['van','walk']}, bike:{t:'Bikepacking — ride between camps', lists:['bike']}, day:{t:'Day trip — no overnight', lists:['walk']}};
 const getTpl=k=>(S.myTpl&&S.myTpl[k])||CL_TPL[k];
-function tplOptions(){ const o={}, my=S.myTpl||{}; ['drive','tent','bootpack','walk','tramp','bike','van'].concat(Object.keys(CL_TPL)).forEach(k=>{ const tp=CL_TPL[k]; if(!tp || o[k] || (tp.hidden && !my[k])) return; o[k]=tp.name+(my[k]?' (my version)':''); }); Object.keys(my).filter(k=>!CL_TPL[k]).forEach(k=>o[k]=my[k].name+' (mine)'); o.blank='A blank list'; return o; }
+function tplOptions(){ const o={}, my=S.myTpl||{}; ['fest','drive','tent','bootpack','walk','tramp','bike','van'].concat(Object.keys(CL_TPL)).forEach(k=>{ const tp=CL_TPL[k]; if(!tp || o[k] || (tp.hidden && !my[k])) return; o[k]=tp.name+(my[k]?' (my version)':''); }); Object.keys(my).filter(k=>!CL_TPL[k]).forEach(k=>o[k]=my[k].name+' (mine)'); o.blank='A blank list'; return o; }
 function addList(t,k){ const tp=getTpl(k); if(!tp || t.lists.some(l=>l.tpl===k)) return false; t.lists.push({id:uid('l'), tpl:k, base:tp.base||null, name:tp.name, note:tp.note, groups:tp.groups.map(g=>({name:g[0], items:g[1].map(x=>({id:uid('i'), n:x[0], q:x[1]||'', note:x[2]||'', d:false}))}))}); if(k==='boot' && !t.meals.length) t.meals=clone(CL_TPL.boot.meals); return true; }
 const SAFETY_CHECKS=[
   ['alerts','Checked the alerts and bookings for every campsite', 'Each site page is linked from its popup and the trip sheet.'],
@@ -3814,6 +3823,16 @@ const SAFETY_CHECKS=[
   ['charge','Charged phones and power bank; downloaded maps', 'Many valleys have no mobile coverage.'],
   ['plb','Packed a personal locator beacon (if going remote)', 'In an emergency with no signal, a PLB calls for help.']
 ];
+const FEST_CHECKS=[
+  ['f_rules','Read the festival’s rules and gate times', 'What you can bring in, when the car park and gates open, and whether you can come and go.'],
+  ['f_meet','Agreed a meeting place and a time to check in', 'Phones often stop working in a crowd. Pick somewhere easy to find in the dark.'],
+  ['f_kids','Children know the plan if they get lost', 'Write your phone number on a wristband. Tell them to go to a staff member or the first aid tent.'],
+  ['f_car','Noted where the car is parked', 'Set it in step 2 and take a photo of the row or a landmark.'],
+  ['f_driver','Sorted a rested, sober driver for the trip home', 'You can still be over the limit the next morning.'],
+  ['weather','Checked the weather forecast', '<a href="https://www.metservice.com" target="_blank" rel="noopener">MetService</a> — wind for the tent, rain for the hill, heat for the crowd.'],
+  ['told','Told someone at home our plans', 'Send them the trip sheet.'],
+  ['charge','Charged phones and power bank; downloaded maps', 'Expect patchy coverage.']];
+const safetyChecks=t=>t.style==='fest'?FEST_CHECKS:SAFETY_CHECKS;
 let TRIP_OPEN=new (class extends Set{ add(k){ super.delete(k); return super.add(k); } })(['days']), PEND_WALK=null, MEAL_OPEN=-1, TRIP_FOCUS=null; const TRIP_DONE={}; const CL_ADD=new Set(), CL_LASTG={};
 function newTrip(){ const t={id:uid('t'), name:'Trip '+(S.trips.length+1), from:'', to:'', start:null, adults:S.set.adults, children:S.set.children, young:'child', style:'', kidPortion:0.75, list:[], pick:null, notes:'', days:[], lists:[], meals:[], safe:{}, checks:{}, drv:{}}; S.trips.push(t); S.cur=t.id; return t; }
 function fixTrip(t){
@@ -3822,8 +3841,38 @@ function fixTrip(t){
   if(Array.isArray(t.pack)){ if(t.pack.length) t.lists.unshift({id:uid('l'), name:'Packing list', groups:[{name:'', items:t.pack.map(x=>({id:uid('i'), n:x.t, d:!!x.d}))}]}); delete t.pack; }
   syncDays(t); return t;
 }
+// ---------- festival: camp, car park and trolley runs ----------
+const festCamp=t=>BYID[(t.days.find(d=>d.stay)||{}).stay]||BYID[t.pick]||BYID[t.list[0]]||null;
+const festRuns=t=>t.runs||Math.max(1, [].concat(...t.lists.filter(l=>l.tpl==='fest').map(l=>l.groups)).filter(g=>/^load \d/i.test(g.name||'')).length||3);
+const festSig=(a,b)=>[a.lat,a.lon,b.lat,b.lon].map(x=>(+x).toFixed(4)).join();
+// walking distance is a guess: the straight line plus 30%. drop = metres from the car down to camp (minus = up to camp)
+function festWork(t){ const c=festCamp(t), p=t.car; if(!c||!p) return null; const m=hav(p,c)*1.3, drop=t.hgt&&t.hgt.sig===festSig(p,c)?t.hgt.drop:null, n=festRuns(t);
+  const leg=(kmh, climb, per)=>m/1000/kmh*60+Math.max(0,climb)/100*per, d=drop||0;
+  return {m, drop, n, setup:n*(leg(3,-d,20)+10)+(n-1)*leg(4.5,d,10), pack:n*(leg(3,d,20)+10)+(n-1)*leg(4.5,-d,10)}; }
+async function festHeights(t){ const c=festCamp(t), p=t.car; if(!c||!p) return; const sig=festSig(p,c); if((t.hgt&&t.hgt.sig===sig)||festHeights.busy===sig) return; festHeights.busy=sig;
+  try{ const j=await getJSON('https://api.open-meteo.com/v1/elevation?latitude='+p.lat+','+c.lat+'&longitude='+p.lon+','+c.lon, null, 15000);
+    if(j.elevation&&j.elevation.length===2){ t.hgt={sig, drop:Math.round(j.elevation[0]-j.elevation[1])}; persist(); if(curTab==='trips'&&trip()===t) renderTrips(); } }catch(e){ setTimeout(()=>{ festHeights.busy=''; }, 60000); } }
+function festSetCamp(t, ll, name){ let s=S.my.find(x=>x.id===t.festSite); const la=+(+ll.lat).toFixed(6), lo=+(+(ll.lon!=null?ll.lon:ll.lng)).toFixed(6);
+  if(s){ s.lat=la; s.lon=lo; s.updated=new Date().toISOString(); } else { s=blankSite(la, lo); s.type='other'; s.name=name||(t.name+' camp'); s.parking='walk'; s.vehicle='walk'; s.added=s.updated=new Date().toISOString(); S.my.push(s); t.festSite=s.id; }
+  S.hide[s.set]=false; if(!t.list.includes(s.id)) t.list.unshift(s.id); t.pick=s.id; t.days.slice(0,-1).forEach(d=>{ if(!d.stay) d.stay=s.id; });
+  persist(); rebuild(); refreshAll(); TRIP_OPEN.add('short'); backToTrip('#festCard'); toast(t.car?'Camp set.':'Camp set. Now set where the car stays.'); }
+function festSetCar(t, ll){ const old=t.car; t.car={lat:+(+ll.lat).toFixed(6), lon:+(+(ll.lon!=null?ll.lon:ll.lng)).toFixed(6), label:'Festival car park'};
+  t.days.forEach(d=>{ if(!d.park || (old && d.park.lat===old.lat && d.park.lon===old.lon)) d.park=Object.assign({}, t.car); });
+  persist(); refresh(); TRIP_OPEN.add('short'); backToTrip('#festCard'); toast('Car park set for every day of the trip.'); }
+function festHtml(t){ const c=festCamp(t), w=festWork(t), row=(k,ic,ttl,set,txt)=>`<div class="fsr"><b>${ic} ${ttl}</b><div class="hint" style="margin:2px 0 6px">${set?'✓ '+esc(txt):txt}</div><div class="btns"><button class="btn ${set?'ghost':'dark'}" type="button" data-fst="${k}|map">📍 ${set?'Move it':'Tap the map'}</button><button class="btn ghost" type="button" data-fst="${k}|me">◎ I’m here now</button><button class="btn ghost wide" type="button" data-fst="${k}|search">⌕ Search a place</button></div></div>`;
+  return `<div class="card swapc" id="festCard"><b>Set up your festival</b>${row('camp','⛺','Where you’ll camp',!!c,c?c.name:'Festival grounds aren’t in the campsite list, so put your own pin down. A rough spot is fine.')}${row('car','🚗','Where the car stays',!!t.car,t.car?'Set for every day':'The car park you’ll be lugging things from.')}
+    ${w?`<div class="fsr"><b>🛒 The trolley runs</b><div class="stepper"><span>Loads to take in</span><button type="button" data-frun="-1" aria-label="One load fewer">−</button><b>${w.n}</b><button type="button" data-frun="1" aria-label="One load more">＋</button></div>
+    <div>About <b>${w.m<950?Math.max(50,Math.round(w.m/50)*50)+' m':(w.m/1000).toFixed(1)+' km'}</b> each way${w.drop==null?'':Math.abs(w.drop)<5?', mostly flat':w.drop>0?', <b>'+w.drop+' m down</b> to camp':', <b>'+(-w.drop)+' m up</b> to camp'}.</div>
+    <div>Setting up: about <b>${minTxt(Math.max(5,Math.round(w.setup/5)*5))}</b><br>Packing out: about <b>${minTxt(Math.max(5,Math.round(w.pack/5)*5))}</b>${w.drop>=5?' — uphill with a full trolley, so take rubbish and empties out early':''}</div>
+    ${w.drop>=20?'<div class="hint">Going down, an adult should stay on the uphill side and hold the trolley back, with children well clear. A full one can run away on a slope.</div>':''}<div class="hint">A guess from the straight-line distance, with 10 minutes to load and unload each time.</div></div>`:''}</div>`; }
+function bindFest(B,t){ if(!$('festCard')) return; festHeights(t);
+  B.querySelectorAll('[data-frun]').forEach(b=>b.onclick=()=>{ t.runs=Math.max(1,Math.min(12,festRuns(t)+ +b.dataset.frun)); save(); renderTrips(); });
+  B.querySelectorAll('[data-fst]').forEach(b=>b.onclick=()=>{ const [k,how]=b.dataset.fst.split('|'), set=ll=>k==='camp'?festSetCamp(t,ll):festSetCar(t,ll);
+    if(how==='map'){ const c=(k==='car'&&t.car)||festCamp(t)||t.car; if(c) map.setView([c.lat,c.lon], Math.max(map.getZoom(),15)); startMode('start', set); $('modeMsg').textContent=k==='camp'?'Tap where you will camp.':'Tap where the car will be parked.'; }
+    else if(how==='search') placeSearch(set);
+    else navigator.geolocation ? navigator.geolocation.getCurrentPosition(p=>set({lat:p.coords.latitude, lon:p.coords.longitude}), ()=>toast('Could not get your location.'), {enableHighAccuracy:true, timeout:15000}) : toast('Location not available.'); }); }
 function syncDays(t){ const n=nights(t.from,t.to), want = t.from && t.to && t.to>=t.from ? n+1 : 0;
-  while(t.days.length<want) t.days.push({stay:'', walks:[], notes:''}); if(t.days.length>want) t.days.length=want;
+  while(t.days.length<want) t.days.push(Object.assign({stay:'', walks:[], notes:''}, t.car?{park:Object.assign({}, t.car)}:{})); if(t.days.length>want) t.days.length=want;
   if(want>1 && t.pick) t.days.slice(0,want-1).forEach(d=>{ if(!d.stay) d.stay=t.pick; }); }
 const isoLocal=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function dayDate(t,i){ const d=new Date(t.from+'T12:00:00'); d.setDate(d.getDate()+i); return isoLocal(d); }
@@ -3909,6 +3958,7 @@ function renderTrips(){
       <div class="meta">${esc(typeOf(s).s)}${s.place?' · '+esc(s.place):''} · ${esc(priceTxt(s,true))} pp/night${c?' · '+rangeMoney(c.r)+' a night for us'+(c.part?' + child fees':''):''}${nn.length?' · <b>night '+nn.join(', ')+'</b>':''}</div>
       <div class="meta">${d!=null?kmTxt(d)+' away · ':''}${icons(s)}</div><div class="meta"><a href="#" data-tgo="${id}">Show on map</a> · <a href="#" data-tdet="${id}">Details</a></div></li>`; }).join('')}</ul>
     <div class="btns"><button class="btn dark" type="button" id="tCmp"${t.list.length>1?'':' disabled'}>Compare side by side</button><button class="btn ghost" type="button" id="tOnly">Show only these on the map</button></div>`;
+  if(t.style==='fest') sl=festHtml(t)+(t.list.length?sl:'');
   put('short','Campsite shortlist', t.list.length, sl);
   // day by day
   let dd=''; if(!t.days.length) dd='<div class="hint">Add the dates you leave and come home, and the days appear here.</div>';
@@ -3933,11 +3983,11 @@ function renderTrips(){
       dd+=`<div class="dwalk"><span>${rIcon(r)} <b>${esc(r.name)}</b> · ${kmTxt(wi.lg.km)}${wi.st?' · ↑'+wi.lg.up+' m':''} · ${esc(wi.W.t)}: <b>${hrsTxt(wi.w.hrs)}</b> ${wi.st?`<span class="gbadge" style="background:${wi.w.g[1]}">${wi.w.g[0]}</span>`:''}</span><span class="ctl"><button type="button" data-dwgo="${rid}" title="Show the walk">👁</button><button type="button" data-dwx="${i}|${k}" aria-label="Remove walk">✕</button></span></div>`; });
     const avail=S.routes.filter(r=>!d.walks.includes(r.id));
     dd+=`<div class="row" style="margin-top:6px">${avail.length?`<select data-dwadd="${i}" aria-label="Add a walk"><option value="">＋ Add a saved walk…</option>${avail.map(r=>`<option value="${r.id}">${esc(r.name)} (${kmTxt(routeLen(r)/1000)})</option>`).join('')}</select>`:''}<button class="btn ghost" type="button" data-dwnew="${i}" style="flex:0 0 auto">🥾 Draw a walk</button></div>`;
-    dd+=`<textarea data-dnote="${i}" rows="1" placeholder="Notes for the day — e.g. swim at the lagoon, ice creams in Huia" style="margin-top:6px">${esc(d.notes||'')}</textarea></div>`; });
+    dd+=`<textarea data-dnote="${i}" rows="1" placeholder="${t.style==='fest'?'Must-see acts and set times — e.g. 4 pm main stage; meet at the food stalls 6 pm':'Notes for the day — e.g. swim at the lagoon, ice creams in Huia'}" style="margin-top:6px">${esc(d.notes||'')}</textarea></div>`; });
   put('days','Day by day', t.days.length||null, glance+dd);
   const pp=portions(t);
   let ml=`<div class="hint" style="margin-top:0">Recipes are scaled for <b>${portTxt(pp)} portions</b> — ${t.adults} adult${t.adults==1?'':'s'}${+t.children?' and '+t.children+' child'+(t.children>1?'ren':'')+' eating '+({1:'adult',0.75:'¾',0.5:'half'}[+(t.kidPortion==null?0.75:t.kidPortion)]||'')+' portions':''}.</div>`;
-  if(!t.meals.length){ const pl=mealPlanFor(t), nd=t.days.length; ml+=`<div class="card"><b>No meals planned yet.</b> One tap fills in every meal for the trip — recipes, the gear each needs, and the shopping list below${lightTrip(t)?', with light food you can carry':''}. Swap or change any meal after.${nd?'':' Add your dates above and it will match the length of the trip.'}</div><div class="btns"><button class="btn dark wide" type="button" id="mlFill">✨ Plan the meals ${nd?'for '+nd+' day'+(nd>1?'s':''):'for a 3-day trip'} (${pl.length} meals)</button></div>`; }
+  if(!t.meals.length){ const pl=mealPlanFor(t), nd=t.days.length; ml+=`<div class="card"><b>No meals planned yet.</b> One tap fills in every meal for the trip — recipes, the gear each needs, and the shopping list below${t.style==='fest'?', with little or no cooking and dinners you can buy at the stalls':lightTrip(t)?', with light food you can carry':''}. Swap or change any meal after.${nd?'':' Add your dates above and it will match the length of the trip.'}</div><div class="btns"><button class="btn dark wide" type="button" id="mlFill">✨ Plan the meals ${nd?'for '+nd+' day'+(nd>1?'s':''):'for a 3-day trip'} (${pl.length} meals)</button></div>`; }
   if(t.meals.length>1) ml+=`<div class="hint">Press and hold a meal (or drag the ⠿ handle) to move it up or down the list.</div>`;
   const mo=MEAL_OPEN; MEAL_OPEN=-1;
   ml+=`<div id="mealList">`+t.meals.map((m,mi)=>{ const f=mealF(t,m); return `<details class="meal" data-mi="${mi}"${mi===mo?' open':''}><summary><span class="grip" aria-label="Drag to reorder" title="Drag to reorder">⠿</span><span class="when">${esc(m.when)}</span><b>${esc(m.dish)}</b>${m.serves?`<span class="srv">serves ${portTxt(pp)}</span>`:''}</summary><div class="in">${m.serves&&Math.abs(f-1)>0.02?`<div class="hint" style="margin-top:0">Recipe written for ${m.serves}; amounts below are scaled for your group.</div>`:''}${m.ing&&m.ing.length?`<b>Ingredients</b><ul>${m.ing.map(x=>`<li>${esc(scaleTxt(x,f))}</li>`).join('')}</ul>`:''}${m.steps&&m.steps.length?`<b>${mealKind(m)==='snack'?'The plan':'Method'}</b><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${m.kit?`<div class="hint"><b>Gear:</b> ${esc(m.kit)}</div>`:''}${m.notes?`<div style="white-space:pre-wrap">${esc(m.notes)}</div>`:''}
@@ -3962,7 +4012,7 @@ function renderTrips(){
       cl+=`<div class="clist editing" data-lid="${l.id}"><div class="hint" style="margin-top:0"><b>Editing.</b> Change any wording, then tap Done.${l.base?` Amounts here are for ${l.base} people — they scale to your group automatically.`:''}</div>
         ${lab('List name','','cln-'+l.id)}<input type="text" id="cln-${l.id}" data-clname="${l.id}" value="${esc(l.name)}">
         ${l.groups.map((g,gi)=>`<div class="cleg">${lab('Heading','Leave blank for no heading.','clg-'+l.id+'-'+gi)}<div class="row"><input type="text" id="clg-${l.id}-${gi}" data-clgname="${l.id}|${gi}" value="${esc(g.name||'')}" placeholder="e.g. Kitchen"><button class="btn red" type="button" data-clgdel="${l.id}|${gi}" style="flex:0 0 auto">Remove heading</button></div>
-          ${g.items.map(x=>`<div class="clei"><input type="text" data-clin="${l.id}|${gi}|${x.id}" value="${esc(x.n)}" aria-label="Item"><input type="text" data-cliq="${l.id}|${gi}|${x.id}" value="${esc(x.q||'')}" placeholder="Qty" aria-label="Quantity"><button type="button" class="x" data-clx="${l.id}|${gi}|${x.id}" aria-label="Remove item">✕</button></div>`).join('')}
+          ${g.items.map(x=>`<div class="clei"><input type="text" data-clin="${l.id}|${gi}|${x.id}" value="${esc(x.n)}" aria-label="Item"><input type="text" data-cliq="${l.id}|${gi}|${x.id}" value="${esc(x.q||'')}" placeholder="Qty" aria-label="Quantity"><button type="button" class="x" data-clx="${l.id}|${gi}|${x.id}" aria-label="Remove item">✕</button>${l.groups.length>1?`<select class="clmv" data-clmv="${l.id}|${gi}|${x.id}" aria-label="Move ${esc(x.n)}"><option value="">Move to…</option>${l.groups.map((g2,k)=>k===gi?'':`<option value="${k}">${esc(g2.name||'No heading')}</option>`).join('')}</select>`:''}</div>`).join('')}
           <div class="row cladd"><input type="text" data-clnew="${l.id}|${gi}" placeholder="Add an item"><button class="btn ghost" type="button" data-cladd="${l.id}|${gi}" style="flex:0 0 64px">Add</button></div></div>`).join('')}
         <div class="btns"><button class="btn ghost" type="button" data-clgadd="${l.id}">＋ Add a heading</button><button class="btn dark" type="button" data-cledit="${l.id}">✓ Done editing</button><button class="btn wide" type="button" data-clsave="${l.id}">Save as my template</button><button class="btn red wide" type="button" data-cldel="${l.id}">Delete this list</button></div></div>`;
       return; }
@@ -3987,8 +4037,8 @@ function renderTrips(){
   sa+=`<div class="row"><div>${inp('contact','Trusted contact','Someone at home who knows the plan and will raise the alarm.','text')}</div><div>${inp('cphone','Their phone','', 'tel')}</div></div>`;
   sa+=inp('overdue','Overdue time','If we are not in touch by this time, our contact calls 111 and asks for Police. Allow a few hours of slack for slow walkers and no coverage.','datetime-local');
   sa+=lab('Medical, allergies, other notes','Anything rescuers or first aiders should know.','sf-med')+`<textarea id="sf-med" data-sf="med" rows="2">${esc(sf.med||'')}</textarea>`;
-  sa+=`<h2>Before you go</h2><div class="pack">${SAFETY_CHECKS.map(c=>`<label class="${t.checks[c[0]]?'done':''}"><input type="checkbox" data-chk="${c[0]}"${t.checks[c[0]]?' checked':''}><span>${esc(c[1])}<small>${c[2]}</small></span></label>`).join('')}</div>`;
-  put('safe','Safety and intentions', Object.values(t.checks).filter(Boolean).length+'/'+SAFETY_CHECKS.length, sa);
+  sa+=`<h2>Before you go</h2><div class="pack">${safetyChecks(t).map(c=>`<label class="${t.checks[c[0]]?'done':''}"><input type="checkbox" data-chk="${c[0]}"${t.checks[c[0]]?' checked':''}><span>${esc(c[1])}<small>${c[2]}</small></span></label>`).join('')}</div>`;
+  put('safe','Safety and intentions', safetyChecks(t).filter(c=>t.checks[c[0]]).length+'/'+safetyChecks(t).length, sa);
   P.details.body+=lab('Trip notes','Ideas, ferry times, who to ring.','t-notes')+`<textarea id="t-notes" data-t="notes" rows="2">${esc(t.notes||'')}</textarea>`;
   let shareBody=`<div class="tend"><button class="btn dark big" type="button" id="tLive">👥 Share with your crew</button><button class="btn big" type="button" id="tSheet">📄 Trip sheet</button></div>
   <details class="tmore"><summary>More options</summary><div class="btns"><button class="btn ghost" type="button" id="tFit">Show trip on map</button><button class="btn ghost" type="button" id="tShare">Send a copy (link or QR)</button><button class="btn ghost" type="button" id="tTxt">Copy as a message</button><button class="btn ghost" type="button" id="tCopy">Copy as a new trip</button><button class="btn red wide" type="button" id="tDel">Delete this trip</button></div></details>`;
@@ -3997,16 +4047,16 @@ function renderTrips(){
   // ---- the trip as a track: one stop after another, each showing where it's up to ----
   const TORDER=['details','short','days','meals','shop','lists','safe','ready','share'];
   const packAll=t.lists.reduce((a,l)=>a+l.groups.reduce((b,g)=>b+g.items.length,0),0), packDone=t.lists.reduce((a,l)=>a+l.groups.reduce((b,g)=>b+g.items.filter(x=>x.d).length,0),0);
-  const nightsN=Math.max(0,t.days.length-1), emptyN=t.days.filter((d,i)=>i<t.days.length-1&&!d.stay).length, safeN=Object.values(t.checks).filter(Boolean).length, RR2=t.days.length?readiness(t):[], rn2=RR2.filter(x=>x.ok).length;
+  const nightsN=Math.max(0,t.days.length-1), emptyN=t.days.filter((d,i)=>i<t.days.length-1&&!d.stay).length, safeN=safetyChecks(t).filter(c=>t.checks[c[0]]).length, RR2=t.days.length?readiness(t):[], rn2=RR2.filter(x=>x.ok).length;
   const crew=`${t.adults} adult${t.adults==1?'':'s'}${+t.children?', '+t.children+' child'+(t.children==1?'':'ren'):''}`, dd2=d=>new Date(d+'T12:00').toLocaleDateString('en-NZ',{day:'numeric',month:'short'});
   const ST={
     details:{t:'Dates and crew', s:t.from?dd2(t.from)+(t.to&&t.to!==t.from?' – '+dd2(t.to):'')+', '+crew+(t.start?'':'. Add where you leave from'):'Choose your dates', done:!!t.from},
-    short:{t:'Campsites', s:t.list.length?t.list.length+' on the list':'Find places to stay', done:t.list.length>0},
+    short:t.style==='fest'?{t:'Camp, car park and trolley', s:!festCamp(t)?'Set where you’ll camp':!t.car?'Set where the car stays':festRuns(t)+' trolley load'+(festRuns(t)>1?'s':'')+' to take in', done:!!festCamp(t)&&!!t.car}:{t:'Campsites', s:t.list.length?t.list.length+' on the list':'Find places to stay', done:t.list.length>0},
     days:{t:'Day by day', s:!t.days.length?'Needs your dates':nightsN&&emptyN?(nightsN-emptyN)+' of '+nightsN+' nights chosen':nightsN?'Every night sorted':'Day trip', done:t.days.length>0&&!emptyN},
     meals:{t:'Meals', s:t.meals.length?t.meals.length+' planned':'Plan the food', done:t.meals.length>0},
     shop:{t:'Shopping', s:SL.length?shDone+' of '+SL.length+' bought':'Built from your meals', done:SL.length>0&&shDone===SL.length},
     lists:{t:'Packing', s:packAll?packDone+' of '+packAll+' packed':'Add a packing list', done:packAll>0&&packDone===packAll},
-    safe:{t:'Safety', s:safeN+' of '+SAFETY_CHECKS.length+' checks done', done:safeN===SAFETY_CHECKS.length},
+    safe:{t:'Safety', s:safeN+' of '+safetyChecks(t).length+' checks done', done:safeN===safetyChecks(t).length},
     ready:{t:'Ready for no signal', s:RR2.length?rn2+' of '+RR2.length+' ready':'Once you have dates', done:RR2.length>0&&rn2===RR2.length},
     share:{t:'Share and go', s:t.cloud?'Shared with your crew':'Share it and print the trip sheet', done:!!t.cloud}};
   const nowK=TORDER.find(k=>!ST[k].done)||null, doneN=TORDER.filter(k=>ST[k].done).length;
@@ -4043,8 +4093,8 @@ function bindTrips(){
   B.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>arm(b, '✕?', ()=>{ const id=t.list.splice(+b.dataset.tx,1)[0]; if(t.pick===id) t.pick=null; t.days.forEach(d=>{ if(d.stay===id) d.stay=''; }); save(); renderTrips(); refresh(); }));
   B.querySelectorAll('[data-tgo]').forEach(a=>a.onclick=e=>{ e.preventDefault(); goTo(a.dataset.tgo); });
   B.querySelectorAll('[data-tdet]').forEach(a=>a.onclick=e=>{ e.preventDefault(); siteCard(a.dataset.tdet); });
-  $('tCmp').onclick=()=>compareTrip(t);
-  $('tOnly').onclick=()=>{ S.filt.status='trip'; persist(); renderFilters(); refresh(); openTab('find'); toast('Showing only the shortlist. Tap “Everything” under Our ticks to go back.'); };
+  if($('tCmp')) $('tCmp').onclick=()=>compareTrip(t);
+  if($('tOnly')) $('tOnly').onclick=()=>{ S.filt.status='trip'; persist(); renderFilters(); refresh(); openTab('find'); toast('Showing only the shortlist. Tap “Everything” under Our ticks to go back.'); };
   // day by day
   B.querySelectorAll('[data-dstay]').forEach(s=>s.onchange=()=>{ const i=+s.dataset.dstay, old=t.days[i].stay; t.days[i].stay=s.value;
     // carry the change through the rest of a multi-night stay
@@ -4065,6 +4115,7 @@ function bindTrips(){
     else if(how==='map'){ const c=site||(+i>0&&BYID[t.days[+i-1].stay])||BYID[t.list[0]]; if(c) map.setView([c.lat,c.lon], Math.max(map.getZoom(), 14)); startMode('start', ll=>set(ll, 'Car park')); $('modeMsg').textContent='Tap where you will park and meet.'; }
     else if(how==='search') placeSearch(ll=>set(ll, ll.label));
     else if(how==='me') navigator.geolocation ? navigator.geolocation.getCurrentPosition(p=>set({lat:p.coords.latitude, lon:p.coords.longitude}, 'Car park'), ()=>toast('Could not get your location.'), {enableHighAccuracy:true, timeout:15000}) : toast('Location not available.'); });
+  bindFest(B,t);
   // checklists
   const L_=id=>t.lists.find(x=>x.id===id);
   $('clAdd').onclick=()=>{ const k=$('clTpl').value; if(k==='blank') t.lists.push({id:uid('l'), name:'Our list', note:'', groups:[{name:'', items:[]}]}); else if(!addList(t,k)){ toast('That list is already in this trip.'); return; }
@@ -4073,6 +4124,7 @@ function bindTrips(){
   const sg=$('clSug'); if(sg) sg.onclick=()=>{ STYLES[t.style].lists.filter(k=>!(k==='bootpack' && t.lists.some(l=>l.tpl==='boot'))).forEach(x=>addList(t,x)); save(); renderTrips(); };
   B.querySelectorAll('[data-cli]').forEach(c=>c.onchange=()=>{ const [lid,gi,iid]=c.dataset.cli.split('|'); const it=L_(lid).groups[+gi].items.find(x=>x.id===iid); it.d=c.checked; save(); renderTrips(); });
   B.querySelectorAll('[data-clx]').forEach(b=>b.onclick=e=>{ e.preventDefault(); arm(b,'✕?',()=>{ const [lid,gi,iid]=b.dataset.clx.split('|'); const g=L_(lid).groups[+gi]; g.items=g.items.filter(x=>x.id!==iid); save(); renderTrips(); }); });
+  B.querySelectorAll('[data-clmv]').forEach(m=>m.onchange=()=>{ if(m.value==='') return; const [lid,gi,iid]=m.dataset.clmv.split('|'), gs=L_(lid).groups, k=gs[+gi].items.findIndex(x=>x.id===iid), to=gs[+m.value]; if(k<0||!to) return; const it=gs[+gi].items.splice(k,1)[0]; to.items.push(it); save(); renderTrips(); toast('Moved “'+it.n+'” to '+(to.name||'the list without a heading')+'.'); });
   const addItem=key=>{ const [lid,gi]=key.split('|'), inp=B.querySelector(`[data-clnew="${key}"]`), v=inp.value.trim(); if(!v) return; L_(lid).groups[+gi].items.push({id:uid('i'), n:v, q:'', note:'', d:false}); save(); renderTrips(); setTimeout(()=>{ const n=$('tripBody').querySelector(`[data-clnew="${key}"]`); if(n) n.focus(); },30); };
   B.querySelectorAll('[data-cladd]').forEach(b=>b.onclick=()=>addItem(b.dataset.cladd));
   B.querySelectorAll('[data-clnew]').forEach(i=>i.onkeydown=e=>{ if(e.key==='Enter') addItem(i.dataset.clnew); });
@@ -4388,6 +4440,7 @@ const AISLE=[['Fruit and vege',/onion|garlic|tomato|lettuce|salad|carrot|potato|
 const SNACK_RX=/chips|crisps|popcorn|scroggin|trail mix|dried fruit|muesli bar|lolly|lollies|chocolate|marshmallow|biscuit|cracker|pretzel|juice|kombucha|fizzy|soft drink|cordial|lemonade|ginger beer|sports drink|\bdrinks?\b|\bsachets?\b/i;
 function aisleOf(name){ const first=String(name).replace(/^[^:]{0,40}:\s*/,'').split(/,|\bor\b|\band\b|\(/i)[0];
   if(SNACK_RX.test(first) && !/sauce|\boil\b|cereal|flour|baking|stock/i.test(first)) return 'Snacks and drinks';
+  if(/croissant|bread roll|bagel/i.test(first)) return 'Bread and bakery';
   if(/\buht\b|long-?life/i.test(first)) return 'Pantry and dry goods';
   if(/sauce|\boil\b|\bsalt|pepper\b|mixed herbs|stock|paste|cracker|chips|biscuit|spread|mayo|ketchup|relish|popcorn|scroggin|dried fruit|muesli bar|seasoning|couscous|pesto|custard|freeze-dried|porridge|powder|salsa|sachet|\bdried\b|microwave rice/i.test(first)) return 'Pantry and dry goods';
   return (AISLE.find(x=>x[1].test(first))||AISLE.find(x=>x[1].test(name))||['Other'])[0]; }
@@ -4405,6 +4458,9 @@ const SHOP_LIGHT=[['Camping and hardware shop','Gas canister for the light stove
   ['Snacks and drinks','Trail snacks: scroggin, muesli bars, chocolate'],['Snacks and drinks','Electrolyte tablets'],['Household and camp supplies','Water treatment tablets'],['Household and camp supplies','Toilet paper and a trowel'],['Household and camp supplies','Sunscreen'],['Household and camp supplies','Insect repellent'],['Household and camp supplies','Rubbish bag to carry out']];
 const shopMix=(base, extra)=>{ const m=new Map(); base.concat(extra).forEach(x=>m.set(x[1], x)); return [...m.values()]; };
 const SHOP_X={
+  fest:[['Camping and hardware shop','Batteries for head torches and lantern'],['Camping and hardware shop','Gas canisters for the stove','if stoves are allowed'],['Camping and hardware shop','Straps or bungee cords for the trolley'],
+    ['Pantry and dry goods','Coffee, tea and sugar sachets','',/coffee|\btea\b/],['Snacks and drinks','Muesli bars','2 boxes',/muesli bar/],['Snacks and drinks','Electrolyte sachets'],['Snacks and drinks','Drinks in cans or plastic','no glass — check what you can bring in'],
+    ['Household and camp supplies','Earplugs'],['Household and camp supplies','Sunscreen'],['Household and camp supplies','Insect repellent'],['Household and camp supplies','Toilet paper','2 rolls'],['Household and camp supplies','Wet wipes and hand sanitiser'],['Household and camp supplies','Rubbish bags'],['Last stop','Ice','1–2 bags'],['Last stop','Drinking water','if there is no tap at camp']],
   drive:shopMix(SHOP_BASE, [['Camping and hardware shop','Gas bottle swap or refill (9 kg)','for the HOTTAP and the stove'],['Camping and hardware shop','Spare gas for the stove'],['Camping and hardware shop','Firewood','only where fires are allowed'],['Household and camp supplies','Toilet paper','4 rolls'],['Household and camp supplies','Biodegradable soap and shampoo','for the shower'],['Last stop','Ice','2–3 bags for the chilly bins — skip it if you run a fridge'],['Last stop','Drinking water','2 × 5 L if the site has none']]),
   tent:shopMix(SHOP_BASE, [['Camping and hardware shop','Gas for the stove'],['Last stop','Ice','2 bags'],['Last stop','Drinking water','2 × 5 L if the site has none']]),
   boot:shopMix(SHOP_BASE, [['Camping and hardware shop','Butane gas canisters','2'],['Last stop','Ice','2 bags'],['Last stop','Bottled water','2 × 5 L']]),
@@ -4412,7 +4468,7 @@ const SHOP_X={
   walkin:SHOP_LIGHT, bike:SHOP_LIGHT,
   day:[['Snacks and drinks','Snacks for the walk'],['Snacks and drinks','Drinks'],['Household and camp supplies','Sunscreen'],['Household and camp supplies','Insect repellent']]};
 const oldBoot=t=>t.lists.some(l=>l.tpl==='boot');
-function shopStyle(t){ if(t.style && SHOP_X[t.style]) return t.style; const has=k=>t.lists.some(l=>l.tpl===k); return has('drive')?'drive':has('tent')?'tent':has('bootpack')?'boot':has('van')?'van':has('tramp')?'walkin':has('bike')?'bike':null; }
+function shopStyle(t){ if(t.style && SHOP_X[t.style]) return t.style; const has=k=>t.lists.some(l=>l.tpl===k); return has('fest')?'fest':has('drive')?'drive':has('tent')?'tent':has('bootpack')?'boot':has('van')?'van':has('tramp')?'walkin':has('bike')?'bike':null; }
 function shopList(t){ const out=t.meals.length?groceryList(t).map(g=>Object.assign(g, {from:g.meals.join(', ')})):[], st=shopStyle(t), sh=t.shop||{}, hide=sh.hide||{}, have=t.meals.map(m=>(m.ing||[]).join(' ')).join(' ').toLowerCase();
   if(st && !oldBoot(t)) SHOP_X[st].forEach(([a,n,q,dup])=>{ const k='x'+hash4(n); if(!hide[k] && !(dup && dup.test(have))) out.push({k, text:n+(q?' — '+q:''), aisle:a, from:'Camp supplies', x:1}); });
   (sh.add||[]).forEach(u=>out.push({k:'u|'+u.id, text:u.n, aisle:aisleOf(u.n), from:'Added by you', x:1}));
@@ -4476,7 +4532,7 @@ function tDict(){ if(TDICT) return TDICT; const D={s:{}, i:{}, m:{}}, bad={s:new
     (tp.meals||[]).forEach(m=>{ put('m', mealKey(m), m); str(m.when); str(m.dish); str(m.kit); (m.ing||[]).forEach(str); (m.steps||[]).forEach(str); }); };
   ['boot','tent','walk','bike','tramp','van'].forEach(k=>addTpl(CL_TPL[k]));
   // added Nov 2026: the recipe library, and every recipe without its day label (a swapped or re-dated meal still packs small). Never displaces an older entry, so older trip codes still read.
-  SOFT=true; ['drive','bootpack'].forEach(k=>addTpl(CL_TPL[k])); mealLibCodes().forEach(r=>{ const x=cleanMeal(r, ''); put('m', mealKey(x), x); str(x.dish); str(x.kit); (x.ing||[]).forEach(str); (x.steps||[]).forEach(str); });
+  SOFT=true; ['drive','bootpack'].forEach(k=>addTpl(CL_TPL[k])); addTpl(CL_TPL.fest); mealLibCodes().forEach(r=>{ const x=cleanMeal(r, ''); put('m', mealKey(x), x); str(x.dish); str(x.kit); (x.ing||[]).forEach(str); (x.steps||[]).forEach(str); });
   ['s','i','m'].forEach(k=>bad[k].forEach(h=>delete D[k][h])); return TDICT=D; }
 function packTrip(t){ const D=tDict(), S1=v=>{ if(typeof v!=='string' || v.length<=3) return v; const h=hash4(v); return D.s[h]===v?'§'+h:v; }, SA=a=>Array.isArray(a)?a.map(S1):a;
   const c=JSON.parse(JSON.stringify(t));
@@ -5588,7 +5644,7 @@ async function doJoin(id) {
 setTimeout(() => { if (syncReady() && S.sync && S.sync.email) syncStart(); }, 1200);
 
 // ---------- first-time flow: a short welcome, a step-by-step new trip, and easy ways back ----------
-const STYLE_ICON = { drive: '🏕️', boot: '🚗', tent: '⛺', walkin: '🎒', van: '🚐', bike: '🚲', day: '☀️' };
+const STYLE_ICON = { fest: '🎪', drive: '🏕️', boot: '🚗', tent: '⛺', walkin: '🎒', van: '🚐', bike: '🚲', day: '☀️' };
 function showWelcome() {
   const inst = instWanted(true) && isPhoneish() && (isIOS || isAndroid) ? instCard('wl') : '';
   showModal(`<div class="wl">
@@ -5646,7 +5702,7 @@ function tripWizard() {
     if (t.from) syncDays(t);
     if (W.style && STYLES[W.style]) STYLES[W.style].lists.forEach(x => addList(t, x));
     persist(); refresh(); closeModal(); openTab('trips');
-    toast('“' + t.name + '” is ready. Next: find campsites and tap ＋ Add to trip.', 6000);
+    toast('“' + t.name + '” is ready. Next: ' + (t.style === 'fest' ? 'set where you’ll camp and where the car stays.' : 'find campsites and tap ＋ Add to trip.'), 6000);
   };
   draw();
 }
@@ -5762,6 +5818,14 @@ const RECIPES = [
   { t: 'dinner', w: 'light', dish: 'Pesto pasta with salami', serves: 2, ing: ['200 g quick-cook pasta', '1 small jar pesto (100 g)', '80 g salami, sliced', '30 g parmesan'], steps: ['Boil the pasta in plenty of water for its quick-cook time (about 3–5 minutes); drain, keeping a splash of the water.', 'Stir through the pesto, salami and the splash of water.', 'Top with parmesan.'], kit: 'Stove, pot, spoon' },
   { t: 'dinner', w: 'light', dish: 'Freeze-dried meal pouches', serves: 2, ing: ['2 freeze-dried dinner pouches', '2 freeze-dried dessert pouches', '2 hot chocolate sachets'], steps: ['Boil the amount of water shown on the pouch.', 'Pour it in to the line, stir well, seal and wait 8–10 minutes (longer when it’s cold).', 'Eat straight from the pouch — no dishes.'], kit: 'Stove, pot, long spoon' },
 ];
+const FEST_MEALS = [
+  { t: 'lunch', w: 'fest', dish: 'Filled rolls made at home', serves: 2, ing: ['4 bread rolls', '100 g sliced ham', '100 g cheese', '1 tomato', 'Butter'], steps: ['Make and wrap the rolls before you leave.', 'Keep them at the top of the chilly bin and eat them once the tent is up.'], kit: 'Chilly bin' },
+  { t: 'lunch', w: 'fest', dish: 'Hummus and salad wraps', serves: 2, ing: ['4 wraps', '1 tub hummus', '2 carrots', '1 bag salad', '100 g cheese'], steps: ['Grate the carrots at home and pack them in a container.', 'Spread, fill and roll. No cooking.'], kit: 'Knife, chilly bin' },
+  { t: 'lunch', w: 'fest', dish: 'Crackers, cheese, salami and fruit', serves: 2, ing: ['1 pack crackers', '150 g cheese', '100 g salami', '2 apples'], steps: ['Slice everything and share it from one board. No cooking.'], kit: 'Knife, small board, chilly bin' },
+  { t: 'dinner', w: 'fest', dish: 'Chilli made at home, one-pot reheat', serves: 2, ing: ['300 g beef mince', '1 onion', '1 can chilli beans', '1 can chopped tomatoes', '4 wraps', '100 g cheese'], steps: ['At home: brown the mince and onion, add the beans and tomatoes and simmer for 20 minutes. Cool quickly and freeze flat in a zip-lock bag.', 'Pack it frozen in the chilly bin, where it helps as ice. Eat it on the first night.', 'Reheat in one pot until steaming hot right through, then serve in wraps with cheese.'], kit: 'Small stove, pot, spoon, chilly bin. No stoves allowed? Choose Dinner from the food stalls' },
+  { t: 'dinner', w: 'fest', dish: 'Dinner from the food stalls', ing: [], steps: ['Eat before the main act, when the queues are shorter.', 'Bring a card and some cash.'], kit: '' },
+  { t: 'breakfast', w: 'fest', dish: 'Cereal, yoghurt and fruit', serves: 2, ing: ['1 small box cereal', '4 yoghurt pouches', '2 bananas', '500 ml UHT milk'], steps: ['Bowls out, no cooking.'], kit: 'Bowls, spoons' },
+  { t: 'breakfast', w: 'fest', dish: 'Croissants, spreads and fruit', serves: 2, ing: ['4 croissants', '1 small jar jam', '2 bananas', '2 juice boxes'], steps: ['Pack the croissants on top of the load so they are not squashed. No cooking.'], kit: 'Knife' }];
 const SNACKS_MEAL = { t: 'snack', w: 'car', when: 'Between meals', dish: 'Snacks for the trip', serves: 2,
   ing: ['1 bag lollies', '1 box muesli bars', '6 juice boxes', '1 multipack chips', '1 tub dip', '4 carrots', '4 yoghurt pouches', '1 bag popcorn', '1 bag scroggin', '1 bag dried fruit', '1 pack crackers', '250 g cheese', '4 apples', '4 mandarins', '1 pack biscuits'],
   steps: ['Day 1 drive: lollies, muesli bars and a juice box.', 'Day 1 afternoon: chips and dip, with carrot sticks.', 'Day 2 morning tea: yoghurt pouches and mandarins.', 'Day 2 afternoon: cheese and crackers, and apple slices.', 'Day 2 evening: popcorn with a board game.', 'Day 3 morning tea: scroggin and dried fruit.', 'Day 3 drive home: biscuits, fruit and any muesli bars left.', 'Pack a snack bag in the front of the car so nobody digs through the boot.', 'Portion the scroggin, dried fruit and popcorn into zip-lock bags at home.', 'Keep the yoghurt, dip and cheese in the chilly bin and eat them on Day 1 or 2, while the ice is cold.', 'Leftover snacks keep for the next trip, so it’s better to over-buy than run short.'],
@@ -5770,11 +5834,11 @@ const snackOld = m => /snack/i.test(m.dish || '') && (m.ing || []).filter(x => /
 const MEAL_KINDS = { breakfast: 'Breakfasts', lunch: 'Lunches', dinner: 'Dinners', dessert: 'Desserts', snack: 'Snacks' };
 function mealKind(m) { const w = (m.when || '') + ' ' + (m.dish || ''); return /breakfast/i.test(w) ? 'breakfast' : /lunch/i.test(w) ? 'lunch' : /dessert/i.test(w) ? 'dessert' : /dinner|\btea\b|supper/i.test(w) ? 'dinner' : /snack/i.test(w) ? 'snack' : null; }
 // every recipe the app ships with, tagged by kind and by how you travel
-function mealLibCodes() { return (CL_TPL.boot.meals || []).map(m => Object.assign({}, m, { t: mealKind(m), w: 'car' })).concat(RECIPES, [SNACKS_MEAL]); }
-function mealLib() { return (CL_TPL.boot.meals || []).filter(m => !/^snack plan/i.test(m.dish)).map(m => Object.assign({}, m, { t: mealKind(m), w: 'car' })).concat([SNACKS_MEAL], RECIPES); }
+function mealLibCodes() { return (CL_TPL.boot.meals || []).map(m => Object.assign({}, m, { t: mealKind(m), w: 'car' })).concat(RECIPES, [SNACKS_MEAL], FEST_MEALS); }
+function mealLib() { return (CL_TPL.boot.meals || []).filter(m => !/^snack plan/i.test(m.dish)).map(m => Object.assign({}, m, { t: mealKind(m), w: 'car' })).concat([SNACKS_MEAL], RECIPES, FEST_MEALS); }
 function cleanMeal(r, when) { const m = clone(r); delete m.t; delete m.w; delete m.veg; m.when = when == null ? (m.when || '') : when; return m; }
 const lightTrip = t => t.style === 'walkin' || t.style === 'bike';
-const fitsTrip = (t, r) => lightTrip(t) ? r.w !== 'car' : r.w !== 'light';
+const fitsTrip = (t, r) => t.style === 'fest' ? r.w === 'fest' || r.t === 'snack' : r.w === 'fest' ? false : lightTrip(t) ? r.w !== 'car' : r.w !== 'light';
 // lunch and dinner on the first day, breakfast, lunch and dinner in between, breakfast and lunch on the way home
 function mealPlanFor(t) {
   const n = Math.max(1, t.days.length || 3), light = lightTrip(t), used = {};
@@ -5784,7 +5848,7 @@ function mealPlanFor(t) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const slots = n === 1 ? ['lunch'] : i === 0 ? ['lunch', 'dinner'] : i === n - 1 ? ['breakfast', 'lunch'] : ['breakfast', 'lunch', 'dinner'];
-    if (i === 0 && n > 1 && !light) slots.push('dessert');
+    if (i === 0 && n > 1 && !light && t.style !== 'fest') slots.push('dessert');
     slots.forEach(k => { const r = pick(k); if (r) out.push(cleanMeal(r, 'Day ' + (i + 1) + ' ' + k)); });
   }
   const sn = lib.find(r => r.t === 'snack'); if (sn && n > 1) out.push(cleanMeal(sn));
