@@ -4608,16 +4608,24 @@ function shareApp(){
   loadScript(LIB.qr).then(()=>{ const b=$('saQr'); if(!b) return; b.appendChild(qrCanvas(APP_URL, 200, 'M')); const c=document.createElement('div'); c.className='hint'; c.style.textAlign='center'; c.textContent='Or they can point their phone camera at this.'; b.appendChild(c); }).catch(()=>{});
 }
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-shapp]')) shareApp(); });
-function showTripQr(t){
+function showTripQr(t, moving){
+  if(!moving){ tripCode(t).then(code=>{ const parts=tripQrTexts(code).length; if(parts<2) return showTripQr(t, true);
+    const live=!!t.cloud, link=live?APP_URL+'#join='+t.cloud.id:APP_URL+'#trip='+code;
+    showModal(`<h3>Share “${esc(t.name)}”</h3>${live?`<div class="hint">Point the other phone’s camera at this and open the link. They sign in with Google and the trip appears in their planner.</div><div id="oneQr" class="qrwrap"></div>`:`<div class="hint">This trip is too big for one QR code by itself. Share it live and one simple code does the job, and you both see each other’s changes.</div>`}
+      <div class="btns">${live?'':'<button class="btn tnextbtn wide" type="button" id="oqLive">Make one simple QR code</button>'}<button class="btn ${live?'dark':'ghost'} wide" type="button" id="oqSend">${navigator.share?'Send the link instead':'Copy the link instead'}</button><button class="btn ghost wide" type="button" id="oqMove">No signal? Show ${parts} codes in turn</button><button class="btn ghost wide" type="button" data-close>Close</button></div>${live?'':'<div class="hint">The simple code needs a Google sign-in on both phones. The link doesn’t: it adds a copy of the trip.</div>'}`);
+    if(live) loadScript(LIB.qr).then(()=>{ if($('oneQr')) $('oneQr').appendChild(qrCanvas(link, Math.min(300, innerWidth-80), 'M')); }).catch(()=>{ if($('oneQr')) $('oneQr').innerHTML='<div class="hint">The QR tool could not load. Send the link instead.</div>'; });
+    else $('oqLive').onclick=()=>liveShare(t);
+    $('oqSend').onclick=()=>{ if(navigator.share) navigator.share({title:'Camping trip: '+t.name, text:'Open the link to add our trip “'+t.name+'” to NZ Camp Planner:', url:link}).catch(()=>{}); else navigator.clipboard.writeText(link).then(()=>toast('Link copied.')).catch(()=>toast('Could not copy.')); };
+    $('oqMove').onclick=()=>showTripQr(t, true); }); return; }
   tripCode(t).then(code=>loadScript(LIB.qr).then(()=>{
     const texts=tripQrTexts(code), many=texts.length>1, cvs=texts.map(s=>qrCanvas(s, Math.min(560, innerWidth-60)));
-    showModal(`<h3>Trip QR — “${esc(t.name)}”</h3><div class="hint">${many?`This trip needs <b>${texts.length} codes</b>, shown one after another. On the other phone: open NZ Camp Planner, go to <b>Trips → 📷 Scan a trip QR</b> and hold the camera on this screen until all ${texts.length} are ticked off (about 10 seconds). Pointing the phone's own camera at it also works — it opens the planner, which then asks for the rest.`:`On the other phone, point the camera at this code and open the link — NZ Camp Planner opens and offers to add the trip. Or use <b>Trips → 📷 Scan a trip QR</b>.`} Adding it never replaces their own trips.</div>
+    showModal(`<h3>Trip QR — “${esc(t.name)}”</h3><div class="hint">${many?`This trip needs <b>${texts.length} codes</b>, shown one after another. On the other phone: open NZ Camp Planner, go to <b>Trips → 📷 Scan a trip QR</b> and hold the camera on this screen until all ${texts.length} are ticked off (about ${Math.ceil(texts.length*2)} seconds). The phone's normal camera won't work for these — use the scanner inside the planner.`:`On the other phone, point the camera at this code and open the link — NZ Camp Planner opens and offers to add the trip. Or use <b>Trips → 📷 Scan a trip QR</b>.`} Adding it never replaces their own trips.</div>
       <div class="qrwrap"><div id="qrc"></div>${many?`<div class="qrstep"><button class="btn ghost" type="button" id="qrPrev">‹</button><span id="qrN"></span><button class="btn ghost" type="button" id="qrNext">›</button><button class="btn ghost" type="button" id="qrPlay">Pause</button></div>`:''}</div>
       <div class="btns"><button class="btn" type="button" id="qrSave">Save as a picture</button><button class="btn ghost wide" type="button" data-close>Close</button></div>
       <div class="hint">A saved picture can be sent by text, WhatsApp or email — they open it in the planner with <b>📷 Scan a trip QR → Use a photo or screenshot</b>.</div>`);
     let i=0, play=true; const box=$('qrc'); const show=()=>{ box.innerHTML=''; box.appendChild(cvs[i]); if(many) $('qrN').textContent=(i+1)+' of '+cvs.length; };
     show(); clearInterval(QR_SHOW);
-    if(many){ QR_SHOW=setInterval(()=>{ if(!$('qrc')){ clearInterval(QR_SHOW); return; } if(play){ i=(i+1)%cvs.length; show(); } }, 600);
+    if(many){ QR_SHOW=setInterval(()=>{ if(!$('qrc')){ clearInterval(QR_SHOW); return; } if(play){ i=(i+1)%cvs.length; show(); } }, 1000);
       $('qrPrev').onclick=()=>{ play=false; $('qrPlay').textContent='Play'; i=(i+cvs.length-1)%cvs.length; show(); };
       $('qrNext').onclick=()=>{ play=false; $('qrPlay').textContent='Play'; i=(i+1)%cvs.length; show(); };
       $('qrPlay').onclick=()=>{ play=!play; $('qrPlay').textContent=play?'Pause':'Play'; }; }
@@ -4649,7 +4657,9 @@ function toCanvas(img, max){ const w=img.naturalWidth||img.videoWidth||img.width
   cv.width=Math.round(w*s); cv.height=Math.round(h*s); cv.getContext('2d', {willReadFrequently:true}).drawImage(img, 0, 0, cv.width, cv.height); return cv; }
 // collect what has been read; returns true once the trip is complete (and offered)
 function scanFeed(vals){ if(!SCAN) return false; let changed=false;
-  for(const v of vals){ const p=parseTripQr(v); if(!p){ SCAN.other=true; continue; }
+  for(const v of vals){ const jn=String(v).match(/#join=[A-Za-z0-9]{12,40}$/);
+    if(jn && String(v).startsWith(APP_URL)){ scanStop(); SCAN=null; closeModal(); try{ history.replaceState(null, '', location.pathname+location.search+jn[0]); }catch(e){} joinFromHash(); return true; }
+    const p=parseTripQr(v); if(!p){ if(!SCAN.other){ SCAN.other=true; scanStatus(String(v).replace(/\/$/,'')===APP_URL.replace(/\/$/,'')?'That code is for the app, not a trip. On the other phone, open the trip and share it from step 9.':'That code isn’t a trip from NZ Camp Planner.'); } continue; }
     if(p.whole){ scanDone('CAMPT'+p.whole.slice(5)); return true; }
     if(SCAN.id && SCAN.id!==p.id){ if(Object.keys(SCAN.parts).length && !SCAN.warned){ SCAN.warned=true; toast('That code is from a different trip — starting again with this one.'); } SCAN.parts={}; }
     SCAN.id=p.id; SCAN.n=p.n; if(!SCAN.parts[p.i]){ SCAN.parts[p.i]=p.part; changed=true; } }
@@ -5633,6 +5643,7 @@ async function liveShare(t) {
   $('lsCopy').onclick = () => { try { navigator.clipboard.writeText(link).then(() => toast('Invite link copied.')); } catch (e) { $('lsLink').select(); } };
   if ($('lsSend')) $('lsSend').onclick = () => navigator.share({ title: 'Join our camping trip', text: 'Join “' + t.name + '” in NZ Camp Planner:', url: link }).catch(() => {});
   $('lsQr').onclick = () => loadScript(LIB.qr).then(() => { const b = $('lsQrBox'); b.innerHTML = ''; b.appendChild(qrCanvas(link, Math.min(300, innerWidth - 80), 'M')); }).catch(() => toast('The QR tool could not load.'));
+  $('lsQr').click();
   document.querySelectorAll('[data-lsrm]').forEach(b => b.onclick = () => arm(b, 'Remove?', () => CampSync.removeMember(t.cloud.id, b.dataset.lsrm).then(() => { t.cloud.members = (t.cloud.members || []).filter(x => x !== b.dataset.lsrm); persist(); liveShare(t); }).catch(e => toast('Could not remove (' + (e.code || e.message) + ').'))));
   if ($('lsOpen')) $('lsOpen').onchange = e => CampSync.setOpen(t.cloud.id, e.target.checked).then(() => { t.cloud.open = e.target.checked; persist(); }).catch(() => toast('Could not change that — check the signal.'));
   if ($('lsStop')) $('lsStop').onclick = () => arm($('lsStop'), 'Stop for everyone?', () => CampSync.del(t.cloud.id).then(() => { delete t.cloud; persist(); closeModal(); renderTrips(); toast('Stopped sharing. Everyone keeps their own copy.'); }).catch(e => toast('Could not stop sharing (' + (e.code || e.message) + ').')));
