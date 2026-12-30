@@ -3866,7 +3866,7 @@ function festHtml(t){ const c=festCamp(t), w=festWork(t), row=(k,ic,ttl,set,txt)
     <div>Setting up: about <b>${minTxt(Math.max(5,Math.round(w.setup/5)*5))}</b><br>Packing out: about <b>${minTxt(Math.max(5,Math.round(w.pack/5)*5))}</b>${w.drop>=5?' — uphill with a full trolley, so take rubbish and empties out early':''}</div>
     ${w.drop>=20?'<div class="hint">Going down, an adult should stay on the uphill side and hold the trolley back, with children well clear. A full one can run away on a slope.</div>':''}<div class="hint">A guess from the straight-line distance, with 10 minutes to load and unload each time.</div></div>`:''}</div>`; }
 function bindFest(B,t){ if(!$('festCard')) return; festHeights(t);
-  B.querySelectorAll('[data-frun]').forEach(b=>b.onclick=()=>{ t.runs=Math.max(1,Math.min(12,festRuns(t)+ +b.dataset.frun)); save(); renderTrips(); });
+  B.querySelectorAll('[data-frun]').forEach(b=>b.onclick=()=>{ t.runs=Math.max(1,Math.min(12,festRuns(t)+ +b.dataset.frun)); persist(); renderTrips(); });
   B.querySelectorAll('[data-fst]').forEach(b=>b.onclick=()=>{ const [k,how]=b.dataset.fst.split('|'), set=ll=>k==='camp'?festSetCamp(t,ll):festSetCar(t,ll);
     if(how==='map'){ const c=(k==='car'&&t.car)||festCamp(t)||t.car; if(c) map.setView([c.lat,c.lon], Math.max(map.getZoom(),15)); startMode('start', set); $('modeMsg').textContent=k==='camp'?'Tap where you will camp.':'Tap where the car will be parked.'; }
     else if(how==='search') placeSearch(set);
