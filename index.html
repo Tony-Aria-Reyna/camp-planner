@@ -439,6 +439,36 @@
   body.compact #toast { bottom:72px; top:auto; max-width:calc(100% - 24px); font-size:14px; padding:11px 16px; border-radius:10px; }
   body.compact .tlist .ctl button { min-width:36px; height:34px; }
   body:not(.compact) #side { display:flex !important; }
+  /* walks near a campsite */
+  .tmk.wktri > svg { z-index:0; } .tmk.wktri > b { z-index:1; }
+  .wktri path { fill:var(--mark); } .wktri b { color:#fff; } .wktri.shut path { fill:#fff; stroke:#a9a294; } .wktri.shut b { color:#7b7468; font-size:15px; }
+  .wkl { margin-top:6px; }
+  .wkr { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:10px; align-items:start; width:100%; border:none; border-bottom:1px solid var(--line); background:none; padding:11px 0; font:inherit; color:var(--dark); text-align:left; cursor:pointer; }
+  .wkr.plain { grid-template-columns:1fr; } .wkr:focus-visible { outline:3px solid var(--bush); outline-offset:-2px; }
+  .wkn > b { display:block; font:800 16px/1.2 'Nunito Trail', Arial, sans-serif; }
+  .wkf { display:block; font-size:13px; line-height:1.35; margin-top:3px; color:#3f3a31; } .wkf.lite { color:#6b6457; font-size:12.5px; } .wkf.shut { color:var(--red); }
+  .wkt { text-align:right; white-space:nowrap; } .wkt b { display:block; font:800 15px/1.25 'Nunito Trail', Arial, sans-serif; } .wkt i { display:block; font:bold 12.5px/1.3 Arial, sans-serif; margin-top:2px; } .wkt small { display:block; font-size:11.5px; color:#6b6457; margin-top:2px; }
+  .wkb { display:inline-block; font-size:11.5px; font-weight:bold; background:#EAF3EC; color:var(--bush); border-radius:4px; padding:2px 6px; margin:5px 5px 0 0; } .wkb.part { background:#FFF0DC; color:#8A4B00; } .wkb.on { background:var(--bush); color:var(--signc); }
+  .wkchips { display:flex; gap:6px; overflow-x:auto; padding:10px 0 2px; scrollbar-width:none; } .wkchips .chip { flex:0 0 auto; } .wkchips .chip.on { background:var(--bush); border-color:var(--bush); color:var(--signc); }
+  .wkwho { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; } .wkwho label { flex:0 1 auto; } .wkwho select { flex:1 1 140px; min-width:0; }
+  .wkp { font-size:14px; line-height:1.5; margin:12px 0 0; }
+  .stats.wkst { margin-top:12px; grid-template-columns:1fr .8fr 1.35fr 1.1fr; } .wkst b { font-size:16px; line-height:1.3; } .wkst div { font-size:11px; background:var(--bush); }
+  .wkq { font:800 15px/1.2 'Nunito Trail', Arial, sans-serif; color:var(--bush); margin:16px 0 6px; }
+  .wkc { display:flex; flex-wrap:wrap; gap:6px; } .wkc button { flex:1 1 84px; min-height:52px; border:2px solid #cdbb8e; background:#fff; border-radius:10px; padding:6px 8px; cursor:pointer; color:var(--dark); font:inherit; text-align:center; }
+  .wkc button b { display:block; font:800 14.5px/1.15 'Nunito Trail', Arial, sans-serif; } .wkc button small { display:block; font-size:12px; font-weight:bold; margin-top:2px; color:#6b6457; }
+  .wkc button.on { background:var(--bush); border-color:var(--bush); color:var(--signc); } .wkc button.on small { color:var(--signc); } .wkc button:focus-visible { outline:3px solid var(--mark); outline-offset:2px; }
+  .wkc.two { margin-top:12px; } .wkc.two button { min-height:44px; }
+  a.btn.wka { display:flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; }
+  .wkadd { position:sticky; bottom:-16px; display:flex; gap:8px; margin:14px -16px 0; padding:10px 16px; background:#fff; border-top:1px solid var(--line); box-shadow:0 -4px 12px rgba(37,41,46,.08); z-index:2; } .wkadd select { flex:1 1 40%; min-width:0; } .wkadd .btn { flex:1 1 50%; }
+  .linkbtn.wkback { padding:2px 0 10px; font-weight:bold; color:var(--bush); } .wkall { width:100%; margin-top:10px; } .wkday { width:100%; margin-top:8px; }
+  .wkwait { display:flex; gap:12px; justify-content:center; padding:40px 0; } .wkwait i { width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent; border-bottom:21px solid var(--mark); opacity:.2; animation:wkw 1.2s infinite; } .wkwait i:nth-child(2) { animation-delay:.2s; } .wkwait i:nth-child(3) { animation-delay:.4s; }
+  @keyframes wkw { 0%, 60%, 100% { opacity:.2; } 30% { opacity:1; } } @media (prefers-reduced-motion: reduce) { .wkwait i { animation:none; opacity:.6; } }
+  .pp .wkpb { display:flex; align-items:center; gap:9px; width:100%; min-height:52px; margin-top:8px; padding:6px 10px; border:none; border-radius:10px; background:var(--bush); color:var(--signc); text-align:left; cursor:pointer; font-family:inherit; } .pp .wkpb > span:last-child { flex:1; min-width:0; }
+  .pp .wkpb span > b { display:block; font:800 15px/1.2 'Nunito Trail', Arial, sans-serif; } .pp .wkpb .wktri > b { font-size:13px; line-height:1; } .pp .wkpb small { display:block; font-size:11.5px; line-height:1.3; margin-top:2px; opacity:.9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #wkPill { display:none; position:absolute; z-index:800; top:12px; left:50%; transform:translateX(-50%); max-width:min(440px, calc(100% - 260px)); border-radius:22px; background:var(--bush); box-shadow:0 2px 8px rgba(0,0,0,.35); overflow:hidden; } #wkPill.show { display:flex; } body.drawing #wkPill { display:none; }
+  #wkPill button { border:none; background:none; color:var(--signc); min-height:44px; cursor:pointer; font:800 14.5px/1.15 'Nunito Trail', Arial, sans-serif; } #wkPillGo { flex:1; min-width:0; padding:4px 4px 4px 18px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #wkPillX { flex:0 0 46px; font-size:15px; border-left:1px solid rgba(242,230,196,.3) !important; }
+  body.compact #wkPill { top:60px; left:64px; right:64px; transform:none; max-width:none; transition:opacity .15s, visibility .15s; } body.compact .pop-open #wkPill { opacity:0; visibility:hidden; }
+  .wkm .wktri { filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); } .wkm .wktri path { stroke:#fff; stroke-width:2; } .wk-far .wkm { display:none !important; }
 </style>
 </head>
 <body>
@@ -2768,6 +2798,7 @@ map.on('overlayadd overlayremove', e=>{ if(e.layer._key){ S.over[e.layer._key]=(
 const ATTR={doc:'Campsites: Crown Copyright, Department of Conservation Te Papa Atawhai (CC BY 4.0)', osm:'Campsites © OpenStreetMap contributors (ODbL)'};
 function attrib(){ const a=map.attributionControl; a.removeAttribution(ATTR.doc); a.removeAttribution(ATTR.osm); a.removeAttribution(ATTR.ac); if(DOC.sites.length) a.addAttribution(ATTR.doc); if(AC.sites.length) a.addAttribution(ATTR.ac); if(OSM.sites.length) a.addAttribution(ATTR.osm); }
 ATTR.ac='Regional park campgrounds: Auckland Council website';
+ATTR.wk='Walks: DOC and Herenga ā Nuku (CC BY 4.0), Auckland Council';
 
 const QC = L.Control.extend({ options:{position:'topleft'}, onAdd(){
   const d=L.DomUtil.create('div','mapctl');
@@ -2828,9 +2859,10 @@ function popupHtml(s){
     ${stays.length?`<div class="k">✓ We stayed here ${stays.length} time${stays.length>1?'s':''} — last ${esc(fmtDate(stays.map(x=>x.from).sort().pop()))}</div>`:''}
     ${s.img?`<img class="th" src="${esc(s.img)}" alt="" loading="lazy">`:''}
     <div class="b pri"><button type="button" data-pa="trip" class="go">${inTrip?'✓ On '+esc(tr.name):'＋ Add to trip'}</button><button type="button" data-pa="det">Details</button><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Directions</a></div>
+    ${wkPopBtn(s)}
     <details class="pmore"><summary>More options</summary>
     <div class="tk"><button type="button" data-pa="v" class="${t.v?'on':''}">✓ Been</button><button type="button" data-pa="f" class="${t.f?'on':''}">★ Favourite</button><button type="button" data-pa="t" class="${t.t?'on':''}">⚑ To try</button></div>
-    <div class="b"><button type="button" data-pa="stay" class="g">📷 Log a stay</button><button type="button" data-pa="walk" class="g">🥾 Walk from here</button><button type="button" data-pa="edit" class="g">Edit</button>${s.link?`<a class="g" href="${esc(s.link)}" target="_blank" rel="noopener">${s.src==='doc'||s.src==='dochut'?'DOC page':s.src==='docfc'?(/\.pdf/i.test(s.link)?'Notice (PDF)':s.org?'More info':'DOC notice'):'Website'}</a>`:''}${s.fc&&FCA(s.fc)&&FCA(s.fc).rings?`<button type="button" class="g" data-pa="fcarea">⬚ Show camping area</button>`:''}</div></details></div></div>`;
+    <div class="b"><button type="button" data-pa="stay" class="g">📷 Log a stay</button><button type="button" data-pa="walk" class="g">🥾 Draw a walk from here</button><button type="button" data-pa="edit" class="g">Edit</button>${s.link?`<a class="g" href="${esc(s.link)}" target="_blank" rel="noopener">${s.src==='doc'||s.src==='dochut'?'DOC page':s.src==='docfc'?(/\.pdf/i.test(s.link)?'Notice (PDF)':s.org?'More info':'DOC notice'):'Website'}</a>`:''}${s.fc&&FCA(s.fc)&&FCA(s.fc).rings?`<button type="button" class="g" data-pa="fcarea">⬚ Show camping area</button>`:''}</div></details></div></div>`;
 }
 function bindPopup(popup){
   const el=popup.getElement(); if(!el) return; const box=el.querySelector('[data-sid]'); if(!box) return; const s=BYID[box.dataset.sid]; if(!s) return;
@@ -2838,7 +2870,7 @@ function bindPopup(popup){
     if(a==='v'||a==='f'||a==='t'){ toggleTick(s.id, a); popup.setContent(popupHtml(s)); bindPopup(popup); { const d=popup.getElement().querySelector('.pmore'); if(d) d.open=true; } const m=MK[s.id]; if(m && m.setIcon) m.setIcon(iconFor(s)); return; }
     map.closePopup();
     if(a==='fcarea'){ showFcArea(s.fc); return; }
-    if(a==='det') siteCard(s.id); else if(a==='trip') toggleTrip(s.id); else if(a==='stay') openStay(null, s.id); else if(a==='walk'){ startRoute([s.lat,s.lon]); toast('Tap along the track to where you want to walk.'); } else if(a==='edit') openEdit(s, false); }; });
+    if(a==='det') siteCard(s.id); else if(a==='trip') toggleTrip(s.id); else if(a==='stay') openStay(null, s.id); else if(a==='walks') wkList(s.id); else if(a==='walk'){ startRoute([s.lat,s.lon]); toast('Tap along the track to where you want to walk.'); } else if(a==='edit') openEdit(s, false); }; });
 }
 map.on('popupopen', e=>{ bindPopup(e.popup); const el=e.popup.getElement(); const box=el && el.querySelector('[data-sid]'); if(box){ SEL_ID=box.dataset.sid; } });
 map.on('popupclose', ()=>{ SEL_ID=null; });
@@ -3269,7 +3301,7 @@ function walkFor(W, lg, st){
 const PROF={};
 function profileSvg(r, st){
   const h=st.sm, n=h.length, step=r.ele.step, W=600, H=180, pl=40, pr=8, pt=10, pb=22;
-  const lo=Math.floor((st.min-5)/10)*10, hi=Math.max(lo+30, Math.ceil((st.max+5)/10)*10), rg=hi-lo, tot=(n-1)*step/1000;
+  const lo=Math.max(st.min<0?-1e9:0, Math.floor((st.min-5)/10)*10), hi=Math.max(lo+30, Math.ceil((st.max+5)/10)*10), rg=hi-lo, tot=(n-1)*step/1000;
   const X=i=>pl+i/(n-1)*(W-pl-pr), Y=v=>pt+(1-(v-lo)/rg)*(H-pt-pb);
   let d='M'+X(0).toFixed(1)+','+Y(h[0]).toFixed(1); for(let i=1;i<n;i++) d+=' L'+X(i).toFixed(1)+','+Y(h[i]).toFixed(1);
   // colour the steep parts so they stand out, like a watch's climb chart
@@ -3297,8 +3329,8 @@ function bindProfile(svg, r, st){
 function renderRoutes(){
   const B=$('routeBody'); if(!B) return;
   const howTo=`Tap <b>🥾 Draw a route</b>, then tap along the way — the line follows walking tracks, or roads and cycle trails if you choose <b>🚲</b> on the drawing bar. Choose <b>Straight</b> for beaches or off-track bits. You get the distance, climbs and drops, a height chart and times for adults, children and riders.`;
-  let h=(S.routes.length?'':`<div class="card"><b>Plan a walk or a bike ride.</b> ${howTo}</div>`)+`
-  <div class="btns"><button class="btn dark" type="button" id="rNew">🥾 Draw a route</button><button class="btn ghost" type="button" id="rImp">Import a GPX track</button></div>`;
+  let h=(S.routes.length?'':`<div class="card"><b>Plan a walk or a bike ride.</b> Pick from the official tracks near a campsite, or draw your own. ${howTo}</div>`)+`
+  <div class="btns"><button class="btn tnextbtn wide" type="button" id="rFind">Find walks near a campsite</button><button class="btn dark" type="button" id="rNew">🥾 Draw a route</button><button class="btn ghost" type="button" id="rImp">Import a GPX track</button></div>`;
   if(!S.routes.length) h+='<div class="hint" style="margin-top:8px">No routes yet.</div>';
   S.routes.forEach(r=>{
     const st=eleStats(r), lg=legs(r,st), km=lg.km;
@@ -3319,6 +3351,7 @@ function renderRoutes(){
       ${r.rec?`<div class="card ok">⏱ Recorded${r.rec.src?' on your GPS':''}: <b>${hrsTxt(r.rec.secs/3600)}</b> for ${kmTxt(r.rec.dist/1000)}, started ${esc(new Date(r.rec.start).toLocaleString('en-NZ',{weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}))}. Compare with the estimates above to see how your crew's pace stacks up.</div>`:''}
       ${r.ele?`<div class="hint">Heights: ${esc(r.ele.src)}. Expect within about 10% of a Garmin's climb figure.</div>`:''}
       ${lab('Notes','Water, toilets, the swimming hole, where to turn back if little legs get tired.','rno-'+r.id)}<textarea id="rno-${r.id}" data-rk="notes" rows="2">${esc(r.notes||'')}</textarea>
+      ${r.wk?(()=>{ const z=wkNow(r); return `<div class="card${z?' warn':''}">${z?`<b>${z.st==='closed'?'This track is closed.':/note/.test(z.t)?'Check before you go.':'Part of this track is closed.'}</b> ${esc(z.t)}. `:`From the official track list${r.wk.by?' ('+esc(r.wk.by)+')':''}. `}${r.wk.u?`<a href="${esc(r.wk.u)}" target="_blank" rel="noopener">Check its page for alerts</a>`:'Check for closures before you go.'}</div>`; })():''}
       ${(()=>{ const W=routeWarn(r); return W.linz.length||W.osm.length?`<div class="card warn">⚠️ <b>Check before you go:</b> ${[W.linz.length?warnTxt(W.linz,'linz'):'', W.osm.length?warnTxt(W.osm,'osm',isRide(r)):''].filter(Boolean).map(esc).join('. ')}. Tracks are often closed after storm damage — check DOC’s alerts for this one.</div>`:''; })()}
       <div class="btns"><button class="btn dark wide" type="button" data-rlive="${r.id}">▶ ${isRide(r)?'Ride':'Walk'} it now — live progress</button><button class="btn ghost" type="button" data-rfit="${r.id}">Show on map</button><button class="btn ghost" type="button" data-rclose="${r.id}">Close</button>${editRoute===r.id?`<button class="btn dark wide" type="button" data-red="${r.id}">✓ Done editing</button>`:''}</div>
       <details class="tmore"><summary>More — edit the line, heights, GPX, delete</summary><div class="btns">${r.track?'':`${editRoute===r.id?'':`<button class="btn ghost" type="button" data-red="${r.id}">Edit points</button>`}<button class="btn ghost" type="button" data-radd="${r.id}">Add more points</button><button class="btn ghost" type="button" data-rfol="${r.id}">Tracks: ${r.follow?'On':'Off'}</button>`}<button class="btn ghost" type="button" data-rele="${r.id}">Update heights</button><button class="btn ghost" type="button" data-rgpx="${r.id}">Export GPX (Garmin)</button><button class="btn red" type="button" data-rdel="${r.id}">Delete route</button></div></details></div>`;
@@ -3328,6 +3361,7 @@ function renderRoutes(){
   <div>${lab('Rest stops','Minutes of breaks for every hour of walking — snacks, photos, puddles. 10 is about right with kids.','rRest')}<select id="rRest">${opt({'0':'No stops','5':'5 min per hour','10':'10 min per hour','15':'15 min per hour','20':'20 min per hour'}, String(S.set.rest==null?10:S.set.rest))}</select></div></div>`;
   B.innerHTML=h;
   const R=id=>S.routes.find(x=>x.id===id);
+  $('rFind').onclick=wkPlaces;
   $('rNew').onclick=()=>startRoute();
   $('rImp').onclick=()=>pickFile('.gpx', f=>handleFile(f));
   $('rPace').onchange=e=>{ S.set.pace=+e.target.value; persist(); renderRoutes(); };
@@ -3488,6 +3522,7 @@ function renderSets(){
   const c={}; DOC.sites.forEach(()=>{ c['DOC campsites']=(c['DOC campsites']||0)+1; }); SITES.forEach(s=>{ if(s.src!=='doc') c[s.set]=(c[s.set]||0)+1; });
   $('sets').innerHTML=Object.keys(c).map(k=>`<label class="set"><input type="checkbox" data-set="${esc(k)}"${S.hide[k]?'':' checked'}><i style="background:${SET_COL[k]||'#8E24AA'}"></i>${esc(k)} <b>${c[k]}</b></label>`).join('') || '<div class="hint">No point sets yet.</div>';
   $('sets').querySelectorAll('input').forEach(i=>i.onchange=()=>{ S.hide[i.dataset.set]=!i.checked; persist(); refresh(); });
+  $('sets').insertAdjacentHTML('beforeend', `<label class="set"><input type="checkbox" id="wkTog"${S.set.wkOff?'':' checked'}><i style="background:#EE6C1B"></i>Walks around the campsite you tap</label>`); $('wkTog').onchange=e=>{ S.set.wkOff=!e.target.checked; persist(); if(S.set.wkOff) wkHide(); toast(S.set.wkOff?'Walks won’t be drawn by themselves. The button on each campsite still finds them.':'Tap a campsite and its walks are drawn around it.'); };
 }
 function renderMine(){
   const q=($('myq').value||'').toLowerCase(), list=S.my.filter(s=>!q || (s.name+' '+(s.place||'')+' '+(s.notes||'')).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
@@ -3592,10 +3627,12 @@ function siteCard(id){
     ${s.intro?`<p style="font-size:13px;line-height:1.5">${esc(s.intro)}</p>`:''}
     <div id="scWx"><div class="hint">Getting the forecast…</div></div>
     <table class="kvt">${s.rules?row('Freedom camping rules', esc(s.rules.text)+(s.rules.nights?'<br>Up to '+s.rules.nights+(s.rules.nights>1?' nights':' night')+(s.org?'':' in a calendar month'):'')+(s.rules.hours?'<br>'+s.rules.hours:'')+(s.rules.season?'<br>Applies '+esc(s.rules.season):'')+(FCA(s.fc)&&FCA(s.fc).rings?'<br><b>Camp only inside the marked area.</b>':'')):''}${s.fc?row(s.org?'Managed by':'DOC notice', s.org?esc(s.org):s.link?`<a href="${esc(s.link)}" target="_blank" rel="noopener">Open the notice (PDF, with map)</a>`:''):''}${s.org?row('Official info', [s.link?`<a href="${esc(s.link)}" target="_blank" rel="noopener">${/\.pdf/i.test(s.link)?'Notice (PDF)':'Council / operator page'}</a>`:'', s.link2?`<a href="${esc(s.link2)}" target="_blank" rel="noopener">Info page</a>`:'', s.doc?`<a href="${esc(s.doc)}" target="_blank" rel="noopener">Bylaw (PDF)</a>`:'', s.more?`<a href="${esc(s.more)}" target="_blank" rel="noopener">More info</a>`:''].filter(Boolean).join(' · ')):''}${row('Season', esc(s.season||''))}${row('Location', [s.town?esc(nearTxt(s)):'', s.dist?esc(s.dist):''].filter(Boolean).join(' · '))}${s.enr?row('Details from', esc(s.enr)+' — prices change, so check when you book'):''}${row('Council', councilLinks(s))}${s.dist&&DIST_RULES[s.dist]?row('Council camping rules', esc(DIST_RULES[s.dist].t)+` <a href="${DIST_RULES[s.dist].u}" target="_blank" rel="noopener">Official page</a>`):''}${known(s)<3?row('Not recorded yet', `Few details are published for this site. <a href="${lookUp(s)}" target="_blank" rel="noopener">Look it up on the web</a>, or tap <b>Edit details</b> to add what you find.`):''}${row('Price', esc(priceTxt(s)))}${s.bunks?row('Bunks', s.bunks+''):''}${s.walkIn?row('Walk from road end', esc(s.walkIn)):''}${row('Sites', [s.powered!==''&&s.powered!=null?s.powered+' powered':'', s.unpowered!==''&&s.unpowered!=null?s.unpowered+' unpowered / tent':''].filter(Boolean).join(' · '))}${row('Toilets',sv('toilet'))}${row('Water',sv('water'))}${row('Showers',sv('shower'))}${row('Facilities',facs)}${row('Setting', NEAR.filter(n=>s.near&&s.near[n[0]]).map(n=>n[2]+' '+n[1]).join(', '))}${row('Tents',sv('tent'))}${row('Parking',sv('parking'))}${row('Access',sv('vehicle'))}${row('Self-contained',sv('sc'))}${row('Dogs',sv('dogs'))}${row('Booking',sv('book'))}${row('Status',esc(s.status||''))}${row('Distance', o?kmTxt(dkm(o,s))+' · about '+driveTxt(dkm(o,s))+' drive':'')}${row('Phone', s.phone?`<a href="tel:${esc(s.phone.replace(/[^\d+]/g,''))}">${esc(s.phone)}</a>`:'')}${row('Our notes', esc(s.notes||''))}${row('Position', f5(s.lat)+', '+f5(s.lon))}${row('Source', s.src==='dochut'?'DOC huts open data (CC BY 4.0), '+esc(fmtDate(String((window.SEED&&SEED.hutsAt)||'').slice(0,10))):s.src==='docfc'?(s.org?esc(s.org)+(FCA(s.fc)&&FCA(s.fc).cur?' website':' open data')+', '+esc(fmtDate(String(CC.at||'').slice(0,10))):'DOC freedom camping areas (CC BY 4.0) and DOC notices, '+esc(fmtDate(FC.at?String(FC.at).slice(0,10):''))):s.src==='council'?'Auckland Council website, '+esc(fmtDate(AC.at||''))+' — book and check alerts on the council page':s.src==='doc'?'DOC campsites (CC BY 4.0)':s.src==='osm'?'OpenStreetMap (ODbL) — check details with the operator':'Our own'+(s.edited?' · edited by us':''))}${row('Our ticks', [t.v?'✓ Been':'', t.f?'★ Favourite':'', t.t?'⚑ To try':''].filter(Boolean).join(' · '))}</table>
+    <div id="scWk"></div>
     ${stays.length?`<h2>Our stays here</h2>${stays.map(x=>`<div class="hint"><b>${esc(fmtDate(x.from))}</b>${x.to?' – '+esc(fmtDate(x.to)):''} · <span class="stars">${'★'.repeat(x.rating||0)}</span> ${esc(x.notes||'').slice(0,140)}</div>`).join('')}`:''}
     ${photos.length?`<div class="thumbs" id="scPh">${photos.map((p,i)=>`<img data-ph="${p}" data-i="${i}" alt="Photo">`).join('')}</div>`:''}
     <div class="btns"><button class="btn dark" type="button" id="scStay">📷 Log a stay</button><button class="btn" type="button" id="scTrip">${trip()&&trip().list.includes(id)?'✓ On the trip':'＋ Add to trip'}</button><button class="btn ghost" type="button" id="scEdit">Edit details</button><button class="btn ghost" type="button" id="scGo">Show on map</button>${s.fc&&FCA(s.fc)&&FCA(s.fc).rings?'<button class="btn ghost" type="button" id="scArea">⬚ Show camping area</button>':''}${s.link?`<a class="btn ghost" style="text-align:center;text-decoration:none" href="${esc(s.link)}" target="_blank" rel="noopener">${s.src==='doc'||s.src==='dochut'?'DOC page':s.src==='docfc'?(/\.pdf/i.test(s.link)?'Notice (PDF)':s.org?'Official page':'DOC notice'):'Website'} ↗</a>`:''}<button class="btn ghost" type="button" data-close>Close</button></div>`);
   if(photos.length){ hydrate($('scPh')); $('scPh').onclick=e=>{ const im=e.target.closest('img'); if(im) viewPhotos(photos, +im.dataset.i, s.name); }; }
+  wkCard(s, $('scWk'));
   siteWxHtml(s).then(h=>{ const b=$('scWx'); if(b) b.innerHTML=h+`<div class="hint">${hospLine(s.lat,s.lon,true)}</div>`; }).catch(()=>{ const b=$('scWx'); if(b) b.innerHTML=''; });
   $('scStay').onclick=()=>openStay(null, id); const sca=$('scArea'); if(sca) sca.onclick=()=>{ closeModal(); showFcArea(s.fc); }; $('scTrip').onclick=()=>{ closeModal(); toggleTrip(id); }; $('scEdit').onclick=()=>{ closeModal(); openEdit(s,false); }; $('scGo').onclick=()=>{ closeModal(); goTo(id); };
 }
@@ -3879,7 +3916,7 @@ function dayDate(t,i){ const d=new Date(t.from+'T12:00:00'); d.setDate(d.getDate
 function toggleTrip(id){
   let t=trip(); if(!t){ t=newTrip(); toast('Started '+t.name+' — add dates and a start point in Trips.'); }
   const i=t.list.indexOf(id); if(i<0){ t.list.push(id); toast('✓ '+(BYID[id]||{}).name+' added to '+t.name+'. Add more, or tap 🏕️ Trips to plan the nights.', 5500); } else { t.list.splice(i,1); if(t.pick===id) t.pick=null; t.days.forEach(d=>{ if(d.stay===id) d.stay=''; }); toast('Removed from '+t.name+'.'); }
-  persist(); refresh(); if(curTab==='trips') renderTrips();
+  persist(); refresh(); if(curTab==='trips') renderTrips(); else if(t.list.includes(id)) wkSoon(t, 1500);
 }
 // where the trip is each night: start → night stays → home
 const walkIn=s=>!!s && (s.parking==='walk' || /^(walk|boat)$/.test(s.vehicle||''));
@@ -3956,7 +3993,7 @@ function renderTrips(){
     const c=nightCost(s,t), d=t.start?dkm(t.start,s):null, nn=t.days.map((x,k)=>x.stay===id&&k<t.days.length-1?k+1:0).filter(Boolean);
     return `<li class="${nn.length?'pick':''}"><div class="top"><span style="color:${typeOf(s).c}">●</span><b>${esc(s.name)}</b><span class="ctl"><button type="button" data-tu="${i}" aria-label="Move up">▲</button><button type="button" data-tx="${i}" aria-label="Remove">✕</button></span></div>
       <div class="meta">${esc(typeOf(s).s)}${s.place?' · '+esc(s.place):''} · ${esc(priceTxt(s,true))} pp/night${c?' · '+rangeMoney(c.r)+' a night for us'+(c.part?' + child fees':''):''}${nn.length?' · <b>night '+nn.join(', ')+'</b>':''}</div>
-      <div class="meta">${d!=null?kmTxt(d)+' away · ':''}${icons(s)}</div><div class="meta"><a href="#" data-tgo="${id}">Show on map</a> · <a href="#" data-tdet="${id}">Details</a></div></li>`; }).join('')}</ul>
+      <div class="meta">${d!=null?kmTxt(d)+' away · ':''}${icons(s)}</div><div class="meta"><a href="#" data-tgo="${id}">Show on map</a> · <a href="#" data-tdet="${id}">Details</a> · <a href="#" data-twk="${id}">${WKI[id]&&WKI[id].n?WKI[id].n+(WKI[id].n===1?' walk':' walks')+' near here':'Walks near here'}</a></div></li>`; }).join('')}</ul>
     <div class="btns"><button class="btn dark" type="button" id="tCmp"${t.list.length>1?'':' disabled'}>Compare side by side</button><button class="btn ghost" type="button" id="tOnly">Show only these on the map</button></div>`;
   if(t.style==='fest') sl=festHtml(t)+(t.list.length?sl:'');
   put('short','Campsite shortlist', t.list.length, sl);
@@ -3980,7 +4017,9 @@ function renderTrips(){
         ${d.park?`<input type="text" data-dpkname="${i}" value="${esc(d.park.label||'')}" placeholder="Name it — e.g. Whatipū Road end car park" style="margin-top:4px">`:''}
         <div class="btns pkb">${site&&!last?`<button class="btn ghost" type="button" data-dpk="${i}|site">Same as campsite</button>`:''}<button class="btn ghost" type="button" data-dpk="${i}|map">📍 Tap the map</button><button class="btn ghost" type="button" data-dpk="${i}|search">⌕ Search a place</button><button class="btn ghost" type="button" data-dpk="${i}|me">◎ Here now</button>${d.park?`<button class="btn red" type="button" data-dpk="${i}|clear">Clear</button>`:''}</div>`; }
     d.walks.forEach((rid,k)=>{ const r=S.routes.find(x=>x.id===rid); if(!r){ return; } const wi=walkInfo(r,t);
-      dd+=`<div class="dwalk"><span>${rIcon(r)} <b>${esc(r.name)}</b> · ${kmTxt(wi.lg.km)}${wi.st?' · ↑'+wi.lg.up+' m':''} · ${esc(wi.W.t)}: <b>${hrsTxt(wi.w.hrs)}</b> ${wi.st?`<span class="gbadge" style="background:${wi.w.g[1]}">${wi.w.g[0]}</span>`:''}</span><span class="ctl"><button type="button" data-dwgo="${rid}" title="Show the walk">👁</button><button type="button" data-dwx="${i}|${k}" aria-label="Remove walk">✕</button></span></div>`; });
+      dd+=`<div class="dwalk"><span>${rIcon(r)} <b>${esc(r.name)}</b> · ${kmTxt(wi.lg.km)}${wi.st?' · ↑'+wi.lg.up+' m':''} · ${esc(wi.W.t)}: <b>${hrsTxt(wi.w.hrs)}</b> ${wi.st?`<span class="gbadge" style="background:${wi.w.g[1]}">${wi.w.g[0]}</span>`:''}</span><span class="ctl"><button type="button" data-dwgo="${rid}" title="Show the walk">👁</button><button type="button" data-dwx="${i}|${k}" aria-label="Remove walk">✕</button></span></div>`;
+      const z=wkNow(r); if(z) dd+=`<div class="dl pk-miss">⚠️ ${z.st==='closed'?'<b>This track is closed.</b> ':/note/.test(z.t)?'':'<b>Part of this track is closed.</b> '}${esc(z.t)}.${r.wk.u?` <a href="${esc(r.wk.u)}" target="_blank" rel="noopener">Check its page</a>`:''}</div>`; });
+    if(t.style!=='fest') dd+=(t.days.some(x=>x.stay)?[i>0?t.days[i-1].stay:'', last?'':d.stay]:t.list.slice(0,2)).filter((id,k,a)=>id && BYID[id] && a.indexOf(id)===k).map(id=>`<button class="btn dark wkday" type="button" data-dwfind="${i}|${esc(id)}">🥾 Walks near ${esc(wkPlace(BYID[id]))}${WKI[id]&&WKI[id].n?' ('+WKI[id].n+')':''}</button>`).join('');
     const avail=S.routes.filter(r=>!d.walks.includes(r.id));
     dd+=`<div class="row" style="margin-top:6px">${avail.length?`<select data-dwadd="${i}" aria-label="Add a walk"><option value="">＋ Add a saved walk…</option>${avail.map(r=>`<option value="${r.id}">${esc(r.name)} (${kmTxt(routeLen(r)/1000)})</option>`).join('')}</select>`:''}<button class="btn ghost" type="button" data-dwnew="${i}" style="flex:0 0 auto">🥾 Draw a walk</button></div>`;
     dd+=`<textarea data-dnote="${i}" rows="1" placeholder="${t.style==='fest'?'Must-see acts and set times — e.g. 4 pm main stage; meet at the food stalls 6 pm':'Notes for the day — e.g. swim at the lagoon, ice creams in Huia'}" style="margin-top:6px">${esc(d.notes||'')}</textarea></div>`; });
@@ -4069,7 +4108,7 @@ function renderTrips(){
   h+=`<ol class="trail">`+TORDER.map((k,i)=>{ const st=ST[k], p=P[k], nx=TORDER[i+1], state=st.done?'done':k===nowK?'now':'todo';
     return `<li class="tstep ${state}${fresh.includes(k)?' pop':''}"><details class="tsec" data-sec="${k}"${k===openK?' open':''}><summary><span class="tmk" aria-hidden="true"><svg viewBox="0 0 34 32"><path d="M17 3 L31 29 H3 Z"/></svg><b>${st.done?'✓':i+1}</b></span><span class="tsx"><span class="ttl">${esc(st.t)}</span><span class="tst">${esc(st.s)}</span></span></summary><div class="in">${p?p.body:'<div class="hint">Add your dates in step 1 first.</div>'}${nx?`<div class="tgo"><button class="btn tnextbtn" type="button" data-tnext="${nx}">Next: ${esc(ST[nx].t)}</button></div>`:''}</div></details></li>`; }).join('')+`</ol>`;
   if(fresh.length) setTimeout(()=>toast('✓ '+ST[fresh[fresh.length-1]].t+' done'+(nowK?'. Next up: '+ST[nowK].t+'.':' — that’s every step. Have a great trip!')), 250);
-  $('tripBody').innerHTML=h; bindTrips(); if(t) bindTripTop(t); $('scroll').scrollTop=sc; drawTrip(); fillTripWx(t); syncUi();
+  $('tripBody').innerHTML=h; bindTrips(); if(t) bindTripTop(t); $('scroll').scrollTop=sc; drawTrip(); fillTripWx(t); syncUi(); if(t.list.length || t.days.some(d=>d.stay)) wkSoon(t);
 }
 function bindTrips(){
   const B=$('tripBody'), t=trip(), save=()=>{ persist(); };
@@ -4106,6 +4145,8 @@ function bindTrips(){
   B.querySelectorAll('[data-dwx]').forEach(b=>b.onclick=()=>arm(b,'✕?',()=>{ const [i,k]=b.dataset.dwx.split('|').map(Number); t.days[i].walks.splice(k,1); save(); renderTrips(); }));
   B.querySelectorAll('[data-dwgo]').forEach(b=>b.onclick=()=>{ const r=S.routes.find(x=>x.id===b.dataset.dwgo); openRoute=r.id; drawRoutes(); fitRoute(r); });
   B.querySelectorAll('[data-dwnew]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.dwnew, s=BYID[t.days[i].stay]||(i>0&&BYID[t.days[i-1].stay]); PEND_WALK={tid:t.id, day:i}; startRoute(s?[s.lat,s.lon]:null); toast(s?'Tap along the track from '+s.name+', then Finish.':'Tap where the walk starts, then along the track.'); });
+  B.querySelectorAll('[data-dwfind]').forEach(b=>b.onclick=()=>{ const x=b.dataset.dwfind, k=x.indexOf('|'); wkList(x.slice(k+1), {tid:t.id, day:+x.slice(0,k)}); });
+  B.querySelectorAll('[data-twk]').forEach(a=>a.onclick=e=>{ e.preventDefault(); wkList(a.dataset.twk, {tid:t.id}); });
   B.querySelectorAll('[data-dnote]').forEach(a=>a.oninput=()=>{ t.days[+a.dataset.dnote].notes=a.value; save(); });
   B.querySelectorAll('[data-dpkname]').forEach(a=>a.oninput=()=>{ const d=t.days[+a.dataset.dpkname]; if(d.park){ d.park.label=a.value; save(); } });
   B.querySelectorAll('[data-dpk]').forEach(b=>b.onclick=()=>{ const [i,how]=b.dataset.dpk.split('|'), d=t.days[+i], site=BYID[d.stay];
@@ -4260,7 +4301,7 @@ function sheetHtml(t){ const SN=SHEET_SNIPS||{overview:null, days:{}, saved:[]};
     else h+=`<p>🏠 Head home</p>`;
     d.walks.forEach(id=>{ const r=S.routes.find(x=>x.id===id); if(!r) return; const wi=walkInfo(r,t);
       const p0=pathOf(r)[0];
-      h+=`<div class="sh-walk"><p>${rIcon(r)} <b>${esc(r.name)}</b>${p0?' · starts at '+mapLink(p0[0],p0[1],f5(p0[0])+', '+f5(p0[1])):''} — ${kmTxt(wi.lg.km)}${r.back?' there and back':''}${wi.st?', climb '+wi.lg.up+' m, drop '+(r.back?wi.lg.up:wi.st.dn)+' m, highest '+wi.st.max+' m':''}<br>${esc(wi.W.t)}: <b>${hrsTxt(wi.w.hrs)}</b>${wi.st?' · '+wi.w.g[0]:''}${t.young!=='adult'&&!isRide(r)?' · Adults: '+hrsTxt(wi.A.hrs):''}${wi.st?' · steepest '+wi.st.steep+'% up, '+wi.st.steepDn+'% down':''}${r.notes?'<br>'+esc(r.notes):''}</p>${wi.st?profileSvg(r,wi.st):''}</div>`; });
+      h+=`<div class="sh-walk"><p>${rIcon(r)} <b>${esc(r.name)}</b>${p0?' · starts at '+mapLink(p0[0],p0[1],f5(p0[0])+', '+f5(p0[1])):''} — ${kmTxt(wi.lg.km)}${r.back?' there and back':''}${wi.st?', climb '+wi.lg.up+' m, drop '+(r.back?wi.lg.up:wi.st.dn)+' m, highest '+wi.st.max+' m':''}<br>${esc(wi.W.t)}: <b>${hrsTxt(wi.w.hrs)}</b>${wi.st?' · '+wi.w.g[0]:''}${t.young!=='adult'&&!isRide(r)?' · Adults: '+hrsTxt(wi.A.hrs):''}${wi.st?' · steepest '+wi.st.steep+'% up, '+wi.st.steepDn+'% down':''}${r.notes?'<br>'+esc(r.notes):''}${r.wk&&r.wk.u?`<br><a href="${esc(r.wk.u)}">Track page and alerts</a>`:''}${wkNow(r)?'<br><b>⚠️ '+(wkNow(r).st==='closed'?'Closed':'Part closed or check first')+' when last looked up ('+esc(agoTxt(wkNow(r).at))+').</b>':''}</p>${wi.st?profileSvg(r,wi.st):''}</div>`; });
     if(d.notes) h+=`<p>📝 ${esc(d.notes)}</p>`;
     SN.saved.filter(x=>x.sn.day===i).forEach(x=>{ h+=img(x.url, x.sn.label); }); if(SN.days[i]) h+=img(SN.days[i], '');
     h+=`</div>`; });
@@ -4272,7 +4313,7 @@ function sheetHtml(t){ const SN=SHEET_SNIPS||{overview:null, days:{}, saved:[]};
   if(t.lists.length){ h+=`<h2>Packing lists</h2>`; t.lists.forEach(l=>{ h+=`<h3>${esc(l.name)}</h3><div class="sh-cols">${l.groups.map(g=>`<div class="sh-g">${g.name?`<b>${esc(g.name)}</b>`:''}${g.items.map(x=>`<div>${x.d?'☑':'☐'} ${esc(x.n)}${x.q?' — '+esc(scaleTxt(x.q, listF(t,l))):''}</div>`).join('')}</div>`).join('')}</div>`; }); }
   if(t.notes) h+=`<h2>Notes</h2><p>${esc(t.notes)}</p>`;
   if(SN.tripQrs && SN.tripQrs.length){ const n=SN.tripQrs.length; h+=`<div class="sh-qrblock"><h2>Load this trip on your phone</h2><div class="sh-small">Open NZ Camp Planner → Trips → 📷 Scan a trip QR and point the camera at ${n>1?'each code in turn (any order) until all '+n+' are ticked off':'this code — or just use the phone camera'}. The trip is added alongside their own trips.</div><div class="sh-qrs">${SN.tripQrs.map((u,k)=>`<figure><img src="${u}" alt="Trip QR ${k+1}">${n>1?`<figcaption>Code ${k+1} of ${n}</figcaption>`:''}</figure>`).join('')}</div></div>`; }
-  h+=`<p class="sh-small">Made with <a href="${APP_URL}">NZ Camp Planner</a> on ${esc(fmtDate(today()))}. Campsite details: DOC (CC BY 4.0), Auckland Council website, OpenStreetMap contributors. Times and grades are estimates — check conditions and campsite alerts before you go.</p>`;
+  h+=`<p class="sh-small">Made with <a href="${APP_URL}">NZ Camp Planner</a> on ${esc(fmtDate(today()))}. Campsite details: DOC (CC BY 4.0), Auckland Council website, OpenStreetMap contributors.${t.days.some(d=>d.walks.some(id=>(S.routes.find(r=>r.id===id)||{}).wk))?' Official tracks: DOC and Herenga ā Nuku (CC BY 4.0), Auckland Council.':''} Times and grades are estimates — check conditions and campsite alerts before you go.</p>`;
   return h;
 }
 const SHEET_CSS=`.sheet-in{max-width:820px;margin:0 auto;padding:18px;font:13px/1.45 Arial,sans-serif;color:#25292E;background:#fff}
@@ -5088,6 +5129,7 @@ function showAbout(){
    <tr><th>Council camping data</th><td>${CC.areas.length} freedom camping areas and campgrounds from council open data (Gisborne, Hauraki, Waikato, Thames-Coromandel, Whakatāne, Taupō, Rotorua, Kawerau, Central Hawke's Bay, New Plymouth, Manawatū, Tararua, Porirua, Nelson, Marlborough, Kaikōura, Hurunui, Christchurch, Canterbury councils via ECan, Mackenzie, Waitaki, Dunedin, Queenstown Lakes) and LINZ. District and nearest town for every site: Stats NZ boundaries (CC BY 4.0).</td></tr>
    <tr><th>Other campgrounds</th><td>${OSM.sites.length} holiday parks and campsites © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Details vary — check with the operator.</td></tr>
    <tr><th>Maps</th><td>OpenTopoMap, Esri and OpenStreetMap tiles; hill shading by Esri.</td></tr>
+   <tr><th>Walks near campsites</th><td>Looked up when you tap a campsite and kept on this phone. Track names, lines and grades: Department of Conservation Te Papa Atawhai walking experiences, and the National Tracks Dataset (pilot) from Herenga ā Nuku, the Outdoor Access Commission, both under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Regional park tracks and closures: © Auckland Council, for planning only. A track may have closed since, so check its page and follow the signs. Climbs: Mapzen terrain tiles (LINZ elevation data).</td></tr>
    <tr><th>Walking tracks and drives</th><td>Routes follow OpenStreetMap paths and roads via the FOSSGIS routing service.</td></tr>
    <tr><th>Heights</th><td>Copernicus terrain model via Open-Meteo (Mapzen terrain tiles as a backup). Expect climbs within about 10% of a GPS watch.</td></tr>
    <tr><th>Walking times</th><td>Naismith's rule for adults (about 4.5 km/h, plus 1 hour per 600 m of climbing), slowed for teens, children and young children, with your pace and rest stops.</td></tr>
@@ -5504,7 +5546,7 @@ async function removeArea(i) {
   S.maps.splice(i, 1); persist(); toast('Removed'); showSave();
   if (curTab === 'trips') renderTrips();
 }
-async function clearMaps() { try { await caches.delete('offline-maps'); } catch (e) {} try { await mdb.clear('tiles'); await mdb.clear('kv'); } catch (e) {} S.offMaps = {}; S.maps = []; persist(); }
+async function clearMaps() { try { await caches.delete('offline-maps'); } catch (e) {} try { await mdb.clear('tiles'); await mdb.clear('kv'); } catch (e) {} WKI = {}; Object.keys(WKM).forEach(k => delete WKM[k]); S.offMaps = {}; S.maps = []; persist(); }
 // trip readiness: the trip's own saved maps, and whether the plan has changed since
 function mapsState(t) {
   const recs = (S.maps || []).filter(m => m.trip === t.id);
@@ -5682,6 +5724,7 @@ function showWelcome() {
     ${inst}
     <details class="wlhow"><summary>How it works</summary><ol>
       <li><b>Find</b> a campsite on the map or by searching. Tap it, then <b>＋ Add to trip</b>.</li>
+      <li><b>Pick your walks.</b> Tap a campsite and the tracks around it are drawn on the map. Tap <b>Walks near here</b> for the list, with times for your crew.</li>
       <li><b>Plan the days</b> in Trips — where you sleep each night, walks, meals and checklists.</li>
       <li><b>Share</b> it live with your crew, or print a trip sheet for someone at home.</li>
       <li><b>Save maps</b> (⬇️ on the map) so it all works with no signal.</li></ol>
@@ -5780,7 +5823,7 @@ function bindTripTop(t) {
     let closed = true;
     if ($('rpick') && $('rpick').classList.contains('show')) $('rpick').classList.remove('show');
     else if ($('shClose') && $('sheet') && getComputedStyle($('sheet')).display !== 'none' && $('sheet').innerHTML) $('shClose').click();
-    else if ($('modal').classList.contains('show')) { const b = $('scX') || $('wzBack'); if (b) b.click(); else closeModal(); }
+    else if ($('modal').classList.contains('show')) { const b = $('scX') || $('wzBack') || $('wkBack'); if (b) b.click(); else closeModal(); }
     else if (mode) endMode();
     else if (popupOpen()) map.closePopup();
     else if (COMPACT && $('side').classList.contains('full')) { $('side').classList.remove('full'); sheetLabel(); }
@@ -5916,6 +5959,7 @@ function readiness(t){
     {k:'maps', ok:ms.saved && !ms.stale, t:'Maps saved for offline', d:ms.saved?(ms.legacy?'Topo50 saved '+agoTxt(ms.o.at)+' by the older version — save again to add the NZ street map (only new bits download).':ms.stale?'Saved '+agoTxt(ms.o.at)+', but the plan has changed since — update them (only new bits download).':ms.o.kinds.join(' + ')+': '+ms.o.tiles.toLocaleString()+' map pieces ('+MB(ms.o.bytes)+'), saved '+agoTxt(ms.o.at)+'.'):'Not saved yet — without them the map can be blank where there is no signal.', btn:['💾 '+(ms.saved?'Update maps':'Save maps'),'maps']},
     {k:'backup', ok:bs.current, t:'Backed up since your last changes', d:bs.at?'Last backup '+agoTxt(bs.at)+(bs.current?'.':' — you have made changes since.'):'No backup yet. Phones can lose web-app data; a backup file keeps your trips, walks, journal and photos safe.', btn:['⤓ Back up now','backup']},
     {k:'heights', ok:!noEle.length, t:'Walk heights loaded', d:walks.length?(noEle.length?noEle.length+' walk'+(noEle.length>1?'s':'')+' still need heights (needs signal).':'All '+walks.length+' walk'+(walks.length>1?'s':'')+' ready — times, climbs and progress work offline.'):'No walks planned.', btn:noEle.length?['Load heights','heights']:null},
+    ...(t.style!=='fest'&&wkTripIds(t).length?[(()=>{ const w=wkSaved(t); return {k:'walks', ok:w.ok, t:'Walks near camp saved', d:w.ok?w.n+' walks around '+(w.ids.length>1?'your '+w.ids.length+' campsites':'your campsite')+', with what was open '+agoTxt(w.at)+'. Saved by itself whenever you have signal.':'Saved by itself when you have signal'+(w.left.length<w.ids.length?'. Still to do: '+esc(w.left.map(id=>BYID[id].name).join(', ')):'')+'.', btn:[w.ok?'Check again':'Save them now','walks']}; })()]:[]),
     {k:'install', ok:isStandalone(), t:'Opened from the home screen', d:isStandalone()?'Using the installed app — it keeps its data and works offline.':(/^https?:$/.test(location.protocol)?'Add it to your home screen so the phone keeps its data and it opens with no signal.':'Use the web link on your phone and add it to your home screen.'), btn:isStandalone()?null:['📲 How to add it','install']},
     {k:'sheet', ok:!!t.checks.sheet, t:'Trip sheet sent to your trusted contact', d:t.checks.sheet?'Done.':'Send the trip sheet (with car parks and your overdue time) to someone at home.', btn:['📄 Trip sheet','sheet'], tick:true}
   ];
@@ -5924,6 +5968,7 @@ function readyHtml(t){ const R=readiness(t), n=R.filter(x=>x.ok).length;
   return `<div class="ready">${R.map(x=>`<div class="rd ${x.ok?'ok':''}"><span class="rk">${x.ok?'✓':'!'}</span><div><b>${x.t}</b><div class="hint" style="margin:2px 0 0">${x.d}</div>${x.btn||x.tick?`<div class="row" style="margin-top:6px;gap:6px">${x.btn?`<button class="btn ${x.ok?'ghost':''}" type="button" data-ready="${x.btn[1]}" style="flex:0 0 auto">${x.btn[0]}</button>`:''}${x.tick?`<label class="f" style="font-weight:normal;color:var(--dark);margin:0"><input type="checkbox" data-chk="sheet"${t.checks.sheet?' checked':''}> Sent</label>`:''}</div>`:''}</div></div>`).join('')}</div>`; }
 function bindReady(B, t){ B.querySelectorAll('[data-ready]').forEach(b=>b.onclick=()=>{ const a=b.dataset.ready;
   if(a==='maps') showSave(t); else if(a==='backup') backupNow(); else if(a==='install') instShow(true); else if(a==='sheet') showSheet(t);
+  else if(a==='walks'){ if(navigator.onLine===false){ toast('Needs signal to look up the walks.'); return; } b.disabled=true; b.textContent='Looking them up…'; wkKeep(t, true).then(()=>{ if(curTab==='trips') renderTrips(); toast(wkSaved(t).ok?'Walks saved for your campsites.':'Some track lists didn’t answer — try again in a minute.'); }); }
   else if(a==='heights'){ [].concat(...t.days.map(d=>d.walks)).map(id=>S.routes.find(r=>r.id===id)).filter(r=>r&&!r.ele).forEach(r=>fetchEle(r)); toast('Loading heights…'); setTimeout(()=>{ if(curTab==='trips') renderTrips(); }, 4000); } }); }
 // ---------- reminders: a trip is coming up, or it's been a while since a backup ----------
 function nudge(){
@@ -5942,6 +5987,372 @@ function nudge(){
   return false;
 }
 
+// ---------- walks near a campsite: official tracks, looked up live and kept on this phone ----------
+// Three public sources, no key needed: DOC's walking experiences (names, descriptions, times), Herenga ā Nuku's national tracks
+// dataset (every other track, with grades, dogs and bikes; CC BY 4.0) and Auckland Council's track layer (regional parks, with open/closed status).
+const WK_NAT='https://services2.arcgis.com/b5ADKIcWivL5vNaV/arcgis/rest/services/National_Tracks_Dataset_Pilot/FeatureServer/0', WK_NAT_ITEM='c67fa9a4ccae429faae8461bb5f5866e',
+  WK_DOC='https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services/DOC_Walking_Experiences/FeatureServer/1',
+  WK_DOCNOW='https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services/DOC_WebsiteWalkingandTrampingLns_DTO/FeatureServer/0',
+  WK_AKL='https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/TrackTrailCycleway/FeatureServer/0';
+const WK_R=10000, WK_GR=['Easiest','Easy','Intermediate','Advanced','Expert'];
+const inAkl=s=>s.lat>-37.35 && s.lat<-35.85 && s.lon>174.1 && s.lon<175.75;
+async function wkGet(u, where, fields, s, m){
+  let out=[], off=0;
+  for(let i=0;i<3;i++){
+    const j=await getJSON(u+'/query?f=geojson&where='+encodeURIComponent(where)+'&outFields='+fields+'&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00004&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&units=esriSRUnit_Meter&distance='+m+'&geometry='+(+s.lon).toFixed(5)+','+(+s.lat).toFixed(5)+'&resultOffset='+off+'&resultRecordCount=2000', null, 25000);
+    const fs=j.features||[]; out=out.concat(fs); if(!fs.length || !(j.exceededTransferLimit || (j.properties&&j.properties.exceededTransferLimit))) break; off+=fs.length; }
+  return out; }
+const wkLines=g=>!g?[]:(g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]).map(l=>l.map(c=>[c[1],c[0]])).filter(l=>l.length>1);
+// track names as people say them ("Stony Bay Mountainbike Tk" reads as "Stony Bay Mountain Bike Track")
+function wkName(n){ let s=String(n||'').replace(/_/g,' ').replace(/\s+/g,' ').trim().replace(/[\s.,;-]+$/,'')
+    .replace(/\b(?:Tks|Trks)\b\.?/gi,'Tracks').replace(/\b(?:Tk|Trk|Tck)\b\.?/gi,'Track').replace(/\b(?:Wlk|Wk)\b\.?/gi,'Walk').replace(/\b(?:Wkwy|Wlkwy|Wwy)\b\.?/gi,'Walkway').replace(/\bRte\b\.?/gi,'Route').replace(/\bCct\b\.?/gi,'Circuit').replace(/\bLkt\b\.?/gi,'Lookout').replace(/Mountainbike/gi,'Mountain Bike').replace(/([a-z]{3})([A-Z][a-z]{3,})\b/g,'$1 $2');
+  if(s.length>4 && s===s.toUpperCase()) s=s.toLowerCase().replace(/(^|[\s\-\/(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+  return s; }
+const WK_NONAME=/^(?:un-?named|unknown|no name|n\/?a|tbc|track|walk|path|walkway|trail|link)s?\b(?:\s+(?:track|path|walk|trail))?s?\s*\d*$/i, WK_JUNK=/\b(?:access|accessway|vehicle|service|maintenance|car ?park|parking|driveway|foot ?paths?|pavement|boat ramp|amenity|toilets?|viewing platform|path to road|conc(?:rete)? path|link path|connector|staff|quarry|power ?line|pylon|helipad|campground|camp ground|steps|stairs|bridge|jetty|wharf)\b/i, WK_ROAD=/\b(?:road|rd|street|st|drive|avenue|ave|highway|lane|crescent|terrace|place)\.?$/i;
+// ----- join a track's pieces into one line you can follow: straight through, round a loop, or the longest way through a network -----
+const wkD=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), wkL=l=>{ let d=0; for(let i=1;i<l.length;i++) d+=wkD(l[i-1],l[i]); return d; };
+const wkXY=c=>{ const kx=111320*Math.cos(c.lat*Math.PI/180); return p=>[(p[1]-c.lon)*kx,(p[0]-c.lat)*110574,p[0],p[1]]; };
+function wkThin(P, tol){ const keep=new Uint8Array(P.length); keep[0]=keep[P.length-1]=1; const stk=[[0,P.length-1]]; while(stk.length){ const [a,b]=stk.pop(); let m=-1, md=tol; const A=P[a], B=P[b], dx=B[0]-A[0], dy=B[1]-A[1], q=dx*dx+dy*dy; for(let i=a+1;i<b;i++){ const f=q?Math.max(0,Math.min(1,((P[i][0]-A[0])*dx+(P[i][1]-A[1])*dy)/q)):0, d=Math.hypot(P[i][0]-A[0]-dx*f, P[i][1]-A[1]-dy*f); if(d>md){ md=d; m=i; } } if(m>0){ keep[m]=1; stk.push([a,m],[m,b]); } } return P.filter((_,i)=>keep[i]); }
+const wkOut=P=>P.map(p=>[+p[2].toFixed(5),+p[3].toFixed(5)]);
+// pieces (as x, y in metres) become nodes and edges; extra = more points to split at
+function wkGraph(L, gapMax, extra){
+  const D=wkD, len=wkL, mid=l=>{ const t=len(l)/2; let d=0; for(let i=1;i<l.length;i++){ const s=D(l[i-1],l[i]); if(d+s>=t){ const f=s?(t-d)/s:0; return [l[i-1][0]+(l[i][0]-l[i-1][0])*f, l[i-1][1]+(l[i][1]-l[i-1][1])*f]; } d+=s; } return l[0]; };
+  // the same piece supplied twice
+  if(L.length<=150){ const info=L.map(l=>({a:l[0], b:l[l.length-1], n:len(l), m:mid(l)})); L=L.filter((l,i)=>{ const x=info[i]; return !info.some((k,j)=>j<i && Math.abs(k.n-x.n)<Math.max(15,x.n*0.03) && ((D(x.a,k.a)<20&&D(x.b,k.b)<20)||(D(x.a,k.b)<20&&D(x.b,k.a)<20)) && D(k.m,x.m)<25); }); }
+  // where one piece ends part-way along another, split the other one there
+  if(L.length+(extra?1:0)>1 && L.length<=90){ const ends=(extra||[]).slice(); L.forEach(l=>{ ends.push(l[0], l[l.length-1]); });
+    for(const e of ends){ for(let k=0;k<L.length;k++){ const l=L[k]; if(D(l[0],e)<18 || D(l[l.length-1],e)<18) continue; let bi=-1, bd=extra?22:14, bp=null;
+        for(let i=1;i<l.length;i++){ const a=l[i-1], b=l[i], dx=b[0]-a[0], dy=b[1]-a[1], q=dx*dx+dy*dy, f=q?Math.max(0,Math.min(1,((e[0]-a[0])*dx+(e[1]-a[1])*dy)/q)):0, p=[a[0]+dx*f,a[1]+dy*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f], d=D(p,e); if(d<bd){ bd=d; bi=i; bp=p; } }
+        if(bi>0){ L.splice(k,1,l.slice(0,bi).concat([bp]), [bp].concat(l.slice(bi))); k++; if(L.length>260) break; } } } }
+  const N=[], node=p=>{ for(let i=0;i<N.length;i++) if(D(N[i],p)<18) return i; N.push(p); return N.length-1; };
+  let E=L.map(l=>({a:node(l[0]), b:node(l[l.length-1]), l, d:len(l)})).filter(e=>!(e.a===e.b && e.d<60)); if(!E.length) E=[{a:0,b:0,l:L[0],d:len(L[0])}];
+  const up=N.map((_,i)=>i), fd=i=>{ while(up[i]!==i) i=up[i]=up[up[i]]; return i; }; E.forEach(e=>{ up[fd(e.a)]=fd(e.b); });
+  // short gaps (a road crossing, a beach) are bridged with a straight line
+  if(gapMax && N.length<=170){ const gaps=[]; for(let i=0;i<N.length;i++) for(let j=i+1;j<N.length;j++){ const d=D(N[i],N[j]); if(d<=gapMax) gaps.push([d,i,j]); } gaps.sort((x,y)=>x[0]-y[0]).forEach(([d,i,j])=>{ if(fd(i)!==fd(j)){ up[fd(i)]=fd(j); E.push({a:i,b:j,l:[N[i],N[j]],d,gap:1}); } }); }
+  const G={N, E, fd, adj:{}};
+  G.index=()=>{ G.adj={}; G.E.forEach((e,i)=>{ (G.adj[e.a]=G.adj[e.a]||[]).push(i); if(e.b!==e.a) (G.adj[e.b]=G.adj[e.b]||[]).push(i); }); G.V=Object.keys(G.adj).map(Number); }; G.index();
+  G.deg=v=>G.adj[v].reduce((s,i)=>s+(G.E[i].a===G.E[i].b?2:1),0);
+  G.from=(s, skip)=>{ const dist={[s]:0}, prev={}, done=new Set(); for(;;){ let u=null, bd=Infinity; for(const k in dist) if(!done.has(k) && dist[k]<bd){ bd=dist[k]; u=k; } if(u===null) break; done.add(u); (G.adj[u]||[]).forEach(i=>{ if(i===skip) return; const e=G.E[i], w=String(e.a)===u?e.b:e.a, nd=bd+e.d; if(nd<(dist[w]===undefined?Infinity:dist[w])){ dist[w]=nd; prev[w]=[+u,i]; } }); } return {dist, prev}; };
+  G.run=(edges, s)=>{ const out=[]; let at=s; edges.forEach(i=>{ const e=G.E[i], l=e.a===at?e.l:e.l.slice().reverse(); l.forEach((p,k)=>{ if(k===0 && out.length) return; out.push(p); }); at=e.a===at?e.b:e.a; }); return out; };
+  G.trace=(R, t)=>{ const es=[]; let v=t; while(R.prev[v]){ es.push(R.prev[v][1]); v=R.prev[v][0]; } return {es:es.reverse(), s:+v}; };
+  if(gapMax && G.V.length<=120){ const tips=G.V.filter(v=>G.deg(v)===1); if(tips.length<=40) tips.forEach(v=>{ if(G.deg(v)!==1) return; const R=G.from(v); let b=-1, bd=90; G.V.forEach(w=>{ if(w===v || R.dist[w]===undefined) return; const d=D(N[v],N[w]); if(d<bd && R.dist[w]>Math.max(400,d*6)){ bd=d; b=w; } }); if(b>=0){ G.E.push({a:v,b,l:[N[v],N[b]],d:bd,gap:1}); G.index(); } }); }
+  return G; }
+function wkPath(lines, camp, o){ o=o||{};
+  const D=wkD, len=wkL, xy=wkXY(camp), L=lines.map(l=>l.map(xy)).filter(l=>len(l)>3); if(!L.length) return null;
+  const G=wkGraph(L.slice(), 130), sum={}; G.E.forEach(e=>{ if(!e.gap) sum[G.fd(e.a)]=(sum[G.fd(e.a)]||0)+e.d; });
+  const root=+Object.keys(sum).sort((a,b)=>sum[b]-sum[a])[0], tot=Object.values(sum).reduce((a,b)=>a+b,0); G.E=G.E.filter(e=>G.fd(e.a)===root); G.index();
+  // little spurs (a lookout, a toilet) don't change the shape of a walk
+  if(sum[root]>800) for(let n=0;n<2;n++){ const k=G.E.filter(e=>{ const la=G.deg(e.a)===1, lb=G.deg(e.b)===1; return !(e.a!==e.b && e.d<Math.min(160,sum[root]*0.08) && ((la&&G.deg(e.b)>2)||(lb&&G.deg(e.a)>2))); }); if(k.length===G.E.length || !k.length) break; G.E=k; G.index(); }
+  const {N}=G, leaves=G.V.filter(v=>G.deg(v)===1), cyc=G.E.length-G.V.length+1, close=(a,b)=>Math.hypot(N[a][0],N[a][1])-Math.hypot(N[b][0],N[b][1]);
+  const fit=(d,a,b)=>d*(0.35+0.65*Math.min(1, 2.5*D(N[a],N[b])/d)), longest=()=>{ const far=R=>+Object.keys(R.dist).sort((a,b)=>R.dist[b]-R.dist[a])[0], u=leaves.length===1?leaves[0]:far(G.from(leaves.length?leaves[0]:G.V[0])), R0=G.from(u), z=far(R0), wide=G.trace(R0, z); if(leaves.length<2 || leaves.length>40) return G.run(wide.es, wide.s);
+    // the through route: long, and ending somewhere other than where it began
+    let best=wide, bs=fit(R0.dist[z],u,z)*0.8; leaves.forEach((a,i)=>{ const R=G.from(a); leaves.forEach((b,j)=>{ if(j<=i || R.dist[b]===undefined) return; const sc=fit(R.dist[b],a,b); if(sc>bs){ bs=sc; best=G.trace(R,b); } }); }); return G.run(best.es, best.s); };
+  const withStem=(ring, s0)=>{ // ring = edge numbers of a loop; walk in from the nearest dead end, round, and back out
+    const on=new Set(ring.flatMap(i=>[G.E[i].a,G.E[i].b])), rl=ring.reduce((s,i)=>s+G.E[i].d,0), goRound=s=>{ const left=new Set(ring), seq=[]; let at=s; while(left.size){ const i=G.adj[at].find(x=>left.has(x)); if(i===undefined) break; left.delete(i); seq.push(i); at=G.E[i].a===at?G.E[i].b:G.E[i].a; } return G.run(seq, s); };
+    if(s0===undefined){ let P=goRound([...on][0]), b=0; P.forEach((p,i)=>{ if(Math.hypot(p[0],p[1])<Math.hypot(P[b][0],P[b][1])) b=i; }); return P.slice(b).concat(P.slice(1,b+1)); }
+    const R=G.from(s0), s=[...on].filter(v=>R.dist[v]!==undefined).sort((a,b)=>R.dist[a]-R.dist[b])[0]; if(s===undefined || R.dist[s]>rl*2) return null; if(R.dist[s]===0) return goRound(s); const t=G.trace(R,s), st=G.run(t.es,t.s); return st.concat(goRound(s).slice(1), st.slice(0,-1).reverse()); };
+  let P=null, kind='line', joined=false, left=0;
+  if(cyc===1){ const dg={}, gone=new Set(); G.V.forEach(v=>dg[v]=G.deg(v)); const q=leaves.slice(); while(q.length){ const v=q.pop(); G.adj[v].forEach(i=>{ if(gone.has(i)) return; gone.add(i); const w=G.E[i].a===v?G.E[i].b:G.E[i].a; if(--dg[w]===1) q.push(w); }); }
+    const ring=G.E.map((_,i)=>i).filter(i=>!gone.has(i)), rl=ring.reduce((s,i)=>s+G.E[i].d,0);
+    if(ring.length && rl>120 && (leaves.length<2 || (o.loop && rl>sum[root]*0.4))){ P=withStem(ring, leaves.length?leaves.slice().sort(close)[0]:undefined); if(P) kind='loop'; } }
+  const big=min=>{ if(cyc<1 || G.E.length>70) return null; let best=null, bl=0; G.E.forEach((e,i)=>{ if(e.a===e.b){ if(e.d>bl){ bl=e.d; best=[i]; } return; } const R=G.from(e.a, i); if(R.dist[e.b]===undefined) return; const c=R.dist[e.b]+e.d; if(c>bl){ bl=c; best=G.trace(R,e.b).es.concat([i]); } }); return best && bl>min ? withStem(best, leaves.length?leaves.slice().sort(close)[0]:undefined)||withStem(best) : null; };
+  if(!P && cyc>1 && o.loop){ P=big(sum[root]*0.4); if(P) kind='loop'; }
+  if(!P){ P=longest(); if(len(P)<0.45*sum[root]){ const q=big(len(P)*1.2); if(q){ P=q; kind='loop'; } } if(kind!=='loop' && (cyc>1 || len(P)<0.62*sum[root])) kind='net'; }
+  if(P.length<2){ P=L.slice().sort((a,b)=>len(b)-len(a))[0]; kind='line'; }
+  // a walk called a loop whose last part follows a neighbouring track: finish it along that track
+  if(o.loop && kind!=='loop'){ const A=P[0], B=P[P.length-1], gap=D(A,B), pl=len(P), sure=o.loop>1, mx=sure?Math.max(500,pl*0.8):Math.max(250,pl*0.25); if(gap<30){ kind='loop'; } else if(gap<mx){ const on=q=>{ for(let i=1;i<P.length;i++){ const a=P[i-1], dx=P[i][0]-a[0], dy=P[i][1]-a[1], n=dx*dx+dy*dy, f=n?Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/n)):0; if(Math.hypot(q[0]-a[0]-dx*f, q[1]-a[1]-dy*f)<16) return true; } return false; }, near=(o.others?o.others():[]).map(l=>l.map(xy)).filter(l=>l.some(p=>D(p,A)<mx || D(p,B)<mx) && l.filter(on).length<l.length*0.55); let back=null;
+      if(near.length && near.length<=90){ const H=wkGraph(near, 0, [A,B]), nd=p=>{ let b=-1, bd=30; H.N.forEach((n,i)=>{ const d=D(n,p); if(d<bd && H.adj[i]){ bd=d; b=i; } }); return b; }, a=nd(A), b=nd(B); if(a>=0&&b>=0&&a!==b){ const R=H.from(b); if(R.dist[a]!==undefined && R.dist[a]<=mx){ const t=H.trace(R,a); back=H.run(t.es,t.s); } } }
+      if(back){ P=P.concat(back, [A]); kind='loop'; joined=true; } else if(gap<(sure?Math.max(150,pl*0.06):Math.max(120,pl*0.04))){ P=P.concat([A]); kind='loop'; } else if(gap<pl*(sure?0.6:0.2)){ kind='loop'; left=Math.round(gap); } } }
+  if((kind!=='loop' || left) && Math.hypot(P[P.length-1][0],P[P.length-1][1])<Math.hypot(P[0][0],P[0][1])) P=P.slice().reverse();
+  return {path:wkOut(wkThin(P,3)), kind, len:len(P), tot, joined, open:left, ends:kind==='loop'?undefined:wkEnds(G, sum[root], P)};
+}
+// where the track passes the campsite, the routes from there to each of its ends (longest first, at most three)
+function wkEnds(G, all, P){ let bi=-1, bk=0, bd=all>6000?1500:400, bp=null;
+  G.E.forEach((e,i)=>{ const l=e.l; for(let k=1;k<l.length;k++){ const a=l[k-1], b=l[k], dx=b[0]-a[0], dy=b[1]-a[1], q=dx*dx+dy*dy, f=q?Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/q)):0, x=a[0]+dx*f, y=a[1]+dy*f, d=Math.hypot(x,y); if(d<bd){ bd=d; bi=i; bk=k; bp=[x,y,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f]; } } });
+  if(bi<0) return undefined; const e=G.E[bi], h1=e.l.slice(0,bk).concat([bp]), h2=[bp].concat(e.l.slice(bk)), d1=wkL(h1), d2=wkL(h2); let c;
+  if(d1<60) c=e.a; else if(d2<60) c=e.b; else { c=G.N.length; G.N.push(bp); G.E.splice(bi,1,{a:e.a,b:c,l:h1,d:d1},{a:c,b:e.b,l:h2,d:d2}); G.index(); }
+  const R=G.from(c), tips=G.V.filter(v=>v!==c && G.deg(v)===1 && R.dist[v]>350).sort((a,b)=>R.dist[b]-R.dist[a]), out=[];
+  for(const v of tips.slice(0,30)){ const t=G.trace(R,v), es=new Set(t.es); if(out.some(o=>{ let sh=0; o.es.forEach(i=>{ if(es.has(i)) sh+=G.E[i].d; }); return sh>0.6*Math.min(o.m,R.dist[v]); })) continue; out.push({es, m:R.dist[v], l:G.run(t.es,t.s)}); if(out.length>2) break; }
+  // one way only, and the walk already starts here: nothing to choose
+  if(!out.length || (out.length===1 && Math.hypot(P[0][0],P[0][1])<bd+150 && Math.abs(wkL(P)-out[0].m)<200)) return undefined;
+  return out.map(o=>({path:wkOut(wkThin(o.l,4)), m:Math.round(o.m)})); }
+function wkNearest(lines, s){ const kx=111320*Math.cos(s.lat*Math.PI/180), ky=110574; let bd=Infinity; lines.forEach(l=>{ let px=(l[0][1]-s.lon)*kx, py=(l[0][0]-s.lat)*ky; for(let i=1;i<l.length;i++){ const x=(l[i][1]-s.lon)*kx, y=(l[i][0]-s.lat)*ky, dx=x-px, dy=y-py, q=dx*dx+dy*dy, f=q?Math.max(0,Math.min(1,-(px*dx+py*dy)/q)):0, d=Math.hypot(px+dx*f, py+dy*f); if(d<bd) bd=d; px=x; py=y; } }); return Math.round(bd); }
+const wkLen=lines=>lines.reduce((s,l)=>s+cumDist(l).pop(),0);
+// ----- put the three sources together: one entry per walk, duplicates merged by where they run -----
+// every time in DOC's wording, each with its direction: "3 - 4 hr return", "1 hr 30 min", "45 min to the lookout" (only part of the way), "3–5 days one way"
+function wkTimes(t){ return String(t||'').toLowerCase().replace(/[\u2013\u2014]/g,'-').replace(/\bhalf an? hour/g,'30 min').split(/\||;|,(?!\s*\d+\s*(?:min|m\b))|\bor\b(?=\s*\d.*(?:hr|hour|min|day))|:(?=\s*\d)/).filter(x=>/\d/.test(x)&&/hr|hour|min|day/.test(x)).map(g=>{
+    const f=u=>{ const m=g.match(new RegExp('([\\d.]+)(?:\\s*(?:'+u+')?\\s*(?:-|to|or)\\s*([\\d.]+))?\\s*\\+?\\s*(?:'+u+')')); return m?(+m[2]||+m[1]):0; }, h=f('days?')*6+f('hrs?|hours?')+f('mins?|minutes?')/60;
+    return {h, way:/one[ -]way/.test(g)?1:/return|loop|circuit|complete|round/.test(g)?2:0, part:/(?:hrs?|hours?|mins?|minutes?)\.?\s*\(?(?:one way |return )?to (?!\d)/.test(g)}; }).filter(x=>x.h>0); }
+// does DOC's time fit its map line? 1 = faster than anyone walks (one of them is out of date), 2 = far too slow (the map only shows part of the track)
+const wkOdd=w=>{ const a=wkTimes(w.time).filter(x=>!x.part).sort((x,y)=>y.h-x.h)[0]; if(!a) return 0; const loop=w.kind==='loop', one=w.m+(w.open||0);
+  if((loop||a.way!==2?one:w.m*2)/1000/a.h>(one>1500?6.5:7.5)) return 1; return a.h>=1 && a.h<=12 && w.kind!=='net' && (loop||a.way===1?one:w.m*2)/1000/a.h<0.6 ? 2 : 0; };
+const WK_STOP=/^(?:tracks?|walks?|walkways?|routes?|the|and|loop|circuit|trails?|from|path|nature|short|mountain|bike|mtb)$/, wkWords=n=>new Set(String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2 && !WK_STOP.test(x)));
+const wkSame=(a,b)=>{ const A=wkWords(a), B=wkWords(b); if(!A.size||!B.size) return a.toLowerCase()===b.toLowerCase(); let n=0; A.forEach(x=>{ if(B.has(x)) n++; }); return n/Math.min(A.size,B.size)>=0.67; };
+const WK_LOOP=/\b(?:loops?|circuit|circular|round trip|round the)\b/i, wkLoopy=w=>WK_LOOP.test(w.name)||WK_LOOP.test(w.time||'')?2:WK_LOOP.test(w.intro||'')?1:0;
+function wkBuild(s, raw){
+  const C=32, xy=wkXY(s), main=new Map(), all=new Map(), out=[];
+  const pts=(lines, step)=>{ const o=[]; lines.forEach(l=>{ let rest=0, a=xy(l[0]); for(let i=1;i<l.length;i++){ const b=xy(l[i]), d=wkD(a,b); let t=rest; for(;t<d;t+=step) o.push([a[0]+(b[0]-a[0])*t/d, a[1]+(b[1]-a[1])*t/d]); rest=t-d; a=b; } }); return o; };
+  const lay=(g, id, lines)=>pts(lines,16).forEach(p=>{ const k=Math.round(p[0]/C)+','+Math.round(p[1]/C); let a=g.get(k); if(!a) g.set(k, a=[]); if(a[a.length-1]!==id) a.push(id); });
+  const over=(g, lines)=>{ const P=pts(lines,30), n={}; P.forEach(p=>{ const cx=Math.round(p[0]/C), cy=Math.round(p[1]/C), hit=new Set(); for(let x=-1;x<2;x++) for(let y=-1;y<2;y++){ const a=g.get((cx+x)+','+(cy+y)); if(a) a.forEach(i=>hit.add(i)); } hit.forEach(i=>n[i]=(n[i]||0)+1); }); return Object.entries(n).map(([i,c])=>[+i, c/(P.length||1)]).sort((a,b)=>b[1]-a[1]); };
+  const AS={'Temp Closed':'Closed for now, waiting for repairs','Closed upgrade':'Closed for an upgrade','Closed Dieback':'Closed to protect the kauri','Closed':'Closed until further notice','Permanent':'Permanently closed'}, shut=p=>!!AS[p.STATUS], gone=p=>/^(?:Decommisioned|Decommissioned|Proposed)$/.test(p.Status||'');
+  const open=[]; (raw.doc||[]).forEach(f=>open.push(...wkLines(f.geometry))); (raw.akl||[]).forEach(f=>{ if(!shut(f.properties||{})) open.push(...wkLines(f.geometry)); }); (raw.nat||[]).forEach(f=>{ const p=f.properties||{}; if(!gone(p) && p.Status!=='TempClosed') open.push(...wkLines(f.geometry)); });
+  const shape=(w, lines)=>{ const P=wkPath(lines, s, {loop:wkLoopy(w), others:()=>open}); if(!P) return false; w.path=P.path; w.open=P.open||undefined; w.ends=P.ends; w.kind=P.kind; w.m=Math.round(P.len); w.tot=Math.round(Math.max(P.tot,P.len)); w.near=wkNearest(lines, s); w.join=P.joined?1:undefined; w.lines=w.tot>w.m*(w.kind==='loop'?1.3:1.12) && w.st!=='closed' ? lines.map(l=>wkOut(wkThin(l.map(xy),6))) : undefined; return true; };
+  const push=(w, lines)=>{ if(!shape(w, lines)) return null; if(w.st==='closed') w.path=wkOut(wkThin(w.path.map(xy),9)); w._id=out.length; out.push(w); return w; };
+  const grp=(fs, key)=>{ const g=new Map(); fs.forEach(f=>{ const k=key(f.properties||{}), l=wkLines(f.geometry); if(!k || WK_NONAME.test(k) || !l.length) return; const q=k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(); let o=g.get(q); if(!o) g.set(q, o={name:k, f:[], lines:[]}); const m=wkLen(l); o.f.push({p:f.properties, l, m}); o.lines.push(...l); }); return [...g.values()]; };
+  const share=(o, fn)=>{ let a=0, t=0; o.f.forEach(x=>{ t+=x.m; if(fn(x.p)) a+=x.m; }); return t?a/t:0; }, first=(o, k)=>{ const x=o.f.find(x=>x.p[k] && String(x.p[k]).trim()); return x?String(x.p[k]).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():''; }, maxOf=(o, k, bad)=>o.f.reduce((a,x)=>{ const v=+x.p[k]; return x.p[k]==null || x.p[k]==='' || bad.includes(v) || !isFinite(v) ? a : Math.max(a==null?-1:a, v); }, null);
+  // DOC first: these have the best names, descriptions and times. Ones DOC no longer lists are left out.
+  const now=raw.now ? new Set(raw.now) : null;
+  (raw.doc||[]).forEach(f=>{ const p=f.properties||{}, l=wkLines(f.geometry), gid=(String(p.walkingAndTrampingWebPage||'').match(/link\/([0-9a-f]{32})/i)||[])[1]; if(!l.length || (now && gid && !now.has(gid.toLowerCase()))) return;
+    const g=String(p.difficulty||'').split(',').map(x=>WK_GR.indexOf(x.trim())).filter(x=>x>=0);
+    const w=push({k:'doc:'+(gid||p.name), src:'doc', by:'DOC', name:wkName(p.name), intro:String(p.introduction||'').trim(), time:String(p.completionTime||'').trim(), link:p.walkingAndTrampingWebPage||'', g:g.length?Math.max(...g):null, st:'open'}, l); if(w){ w.odd=wkOdd(w)||undefined; lay(main, w._id, [w.path]); lay(all, w._id, l); } });
+  const docN=out.length;
+  out.forEach(w=>{ const i=w.intro||'', c=(i.match(/[^.!]+/g)||[]).find(x=>/\bis (?:currently |temporarily )?closed\b/i.test(x)); if(c && !/\b(?:section|part|end|cave|between|from \d)\b/i.test(c)){ w.st='closed'; w.stTxt='DOC’s description says it is closed. It may have reopened, so check DOC’s page'; } else if(c || /\bcurrently ends\b|badly damaged/i.test(i)){ w.st='part'; w.stTxt='Read DOC’s note first'; } });
+  // Auckland Council: only the open parts of a track are offered as a walk
+  grp((raw.akl||[]).filter(f=>!/^(?:Proposed|New Track|Permanent)$/.test((f.properties||{}).STATUS||'')), p=>wkName(p.TRACKNAME)).forEach(o=>{
+    const cs=share(o, shut), st=cs>0.6?'closed':cs>0.08?'part':'open', use=st==='part'?[].concat(...o.f.filter(x=>!shut(x.p)).map(x=>x.l)):o.lines, m=wkLen(use); if(m<300 || (WK_JUNK.test(o.name)&&m<2000) || (WK_ROAD.test(o.name)&&!/track|trail|walk/i.test(o.name))) return;
+    const ov=over(all, use)[0]; if(ov && ov[1]>0.6 && ov[0]<docN){ const d=out[ov[0]]; if(st!=='open'){ d.st=st; d.stTxt=AS[(o.f.find(x=>shut(x.p))||{p:{}}).p.STATUS]||''; } return; }
+    const c=o.f.find(x=>shut(x.p)), w=push({k:'akl:'+o.name, src:'akl', by:'Auckland Council', name:o.name, place:first(o,'CONDITIONSOFUSE').replace(/^[A-Z ]+$/,x=>x.toLowerCase().replace(/\b\w/g,y=>y.toUpperCase())).replace(/^Waitakere\b/,'Waitākere').slice(0,60), link:first(o,'WEBLINK'), g:null, st, stTxt:c?AS[c.p.STATUS]:o.f.some(x=>x.p.STATUS==='Open pending closure')?'Open, but due to close':'', kauri:o.f.some(x=>+x.p.KAURIDIEBACK_TRACK===1)||undefined}, use); if(w){ lay(main, w._id, use); } });
+  // everything else, longest first, leaving out what is already there under another name
+  const dogs={OffLeash:['off',0],OnLeash:['lead',1],ProhibitedAtTimes:['times',2],Permit:['permit',3],Prohibited:['no',4],'Dogs prohibited':['no',4]};
+  grp((raw.nat||[]).filter(f=>{ const p=f.properties||{}; return !(raw.akl && /^Auckland Council(?:, Te Araroa)?$/.test(p.DataSupplier||'')) && !gone(p); }), p=>wkName(p.Name||p.MainTrail)).map(o=>{ o.m=wkLen(o.lines); return o; }).sort((a,b)=>b.m-a.m).forEach(o=>{
+    const ta=o.f.every(x=>/^Te Araroa$/.test(x.p.DataSupplier||'')), closed=share(o, p=>p.Status==='TempClosed'), W=maxOf(o,'Walk',[0,98,99,10]), B=maxOf(o,'Bike',[0,98,99]), bOK=share(o, p=>p.Bike!=null && ((+p.Bike>=1&&+p.Bike<=6)||+p.Bike===98)), dg=o.f.map(x=>dogs[x.p.DogAccess]).filter(Boolean).sort((a,b)=>b[1]-a[1])[0];
+    // bike-only trails (no walking grade, or walking not allowed) are kept only when they suit a family ride
+    const ride=share(o, p=>+p.Walk===0 && p.Walk!=null)>0.5 || (W==null && share(o, p=>+p.Walk===98)<0.5 && bOK>0.5);
+    const extra={dog:dg?dg[0]:undefined, bike:bOK>0.8?(B||0):undefined, easy:share(o, p=>p.MobilityAccess==='Yes')>0.8||undefined};
+    const oa=over(all, o.lines).find(x=>x[0]<docN), hits=over(main, o.lines), om=hits.find(x=>x[0]<docN), d=oa&&out[oa[0]];
+    if(d && oa[1]>0.6){ const same=wkSame(o.name, d.name), onMain=om&&om[0]===oa[0]?om[1]:0;
+      // the same walk, drawn better here than in DOC's own file
+      if(same && !d._re && (d.odd || (d.kind!=='loop' && d.tot>d.m*1.25))){ const t=Object.assign({}, d, {name:d.name}); if(shape(t, o.lines) && !(d.odd && wkOdd(t)) && (d.odd || t.m>d.m*0.85)){ ['path','kind','m','tot','near','lines','join','open','ends'].forEach(k=>d[k]=t[k]); d.odd=undefined; d._re=1; lay(main, d._id, [d.path]); } }
+      if(same || onMain>0.6 || o.m<1200){ if(same || o.m*oa[1]>d.m*0.25){ ['dog','bike','easy'].forEach(k=>{ if(extra[k]!==undefined && (d[k]===undefined || (same && !d['_'+k]))){ d[k]=extra[k]; if(same) d['_'+k]=1; } }); if(closed>0.5){ d.st=o.m>d.m*0.8?'closed':'part'; d.stTxt='Temporarily closed'; } } return; } }
+    if(hits[0] && hits[0][1]>0.72) return;
+    if(o.m<400 || (WK_JUNK.test(o.name) && o.m<2000) || /\b(?:vehicle|service road|driveway|4wd)\b/i.test(o.name) || (WK_ROAD.test(o.name) && !/track|trail|walk/i.test(o.name)) || (ta && /^SH\s?\d/i.test(o.name))) return;
+    if(ride && !(B!=null && B<=3 && o.m>2000)) return;
+    const desc=first(o,'Description'), w=push(Object.assign({k:'nat:'+o.name, src:'nat', by:first(o,'ManagedBy')||first(o,'DataSupplier').split(',')[0].replace(/\bTracks$/,'').trim(), name:o.name, intro:desc.length>12 && !/^(?:track|walk|path)$/i.test(desc)?desc.slice(0,400):'', link:/^https?:/.test(first(o,'WebLink'))?first(o,'WebLink'):'', g:W==null?null:W<=2?0:W===3?1:W===4?3:4, st:closed>0.6?'closed':closed>0.08||share(o,p=>p.Status==='Partially open')>0?'part':'open', stTxt:closed>0.08?'Temporarily closed':'', ride:ride?1:undefined}, extra), o.lines); if(w) lay(main, w._id, o.lines); });
+  // near and family-sized first; the long and the gnarly last
+  const score=w=>w.near/1000 + (w.m>25000?9:w.m>12000?4:w.m>7000?1.5:0)*(w.kind!=='loop'&&w.near<=400?0.35:1) + (w.g===4?5:w.g===3?2.2:w.g===2?0.8:0) + (w.m<500?0.8:0) + (w.src==='doc'?-0.6:0) - (w.kind==='loop'?0.2:0) + (w.ride?4:0) + (w.odd?0.5:0);
+  out.forEach(w=>{ w.sc=+score(w).toFixed(2); Object.keys(w).forEach(k=>{ if(k[0]==='_' || w[k]===undefined || w[k]==='' || w[k]===null) delete w[k]; }); });
+  return out.filter(w=>w.st!=='closed').sort((a,b)=>a.sc-b.sc).slice(0,60).concat(out.filter(w=>w.st==='closed').sort((a,b)=>a.near-b.near).slice(0,60));
+}
+// one campsite's walks: ask the sources side by side; a source that fails is noted rather than stopping the rest
+async function wkFetch(s, R){
+  const err={}, grab=(k,p)=>p.catch(e=>{ err[k]=e.message||'no reply'; return null; }), nf='Name,MainTrail,Walk,Bike,DogAccess,MobilityAccess,Status,Description,WebLink,ManagedBy,DataSupplier', nw="Name IS NOT NULL AND Name <> ''";
+  const nat=async()=>{ let u=WK_NAT; try{ return await wkGet(u, nw, nf, s, R); }catch(e){ if(/Invalid URL|not found|HTTP 4/i.test(e.message||'')){ u=await layerUrl(WK_NAT_ITEM); return await wkGet(u, nw, nf, s, R); } throw e; } };
+  const [doc, now, n, akl]=await Promise.all([ grab('doc', wkGet(WK_DOC,'1=1','name,introduction,difficulty,completionTime,walkingAndTrampingWebPage',s,R)),
+    getJSON(WK_DOCNOW+'/query?f=json&where=1%3D1&outFields=EPISERVERGUID&returnGeometry=false&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&units=esriSRUnit_Meter&distance='+(R+3000)+'&geometry='+(+s.lon).toFixed(5)+','+(+s.lat).toFixed(5), null, 15000).then(j=>{ const a=(j.features||[]).map(f=>String(f.attributes.EPISERVERGUID||'').replace(/[^0-9a-f]/gi,'').toLowerCase()); return a.length?a:null; }).catch(()=>null),
+    grab('nat', nat()), inAkl(s)?grab('akl', wkGet(WK_AKL,"TRACKNAME IS NOT NULL AND TRACKNAME <> '' AND STATUS NOT IN ('Proposed','New Track','Permanent')",'TRACKNAME,CONDITIONSOFUSE,STATUS,WEBLINK,KAURIDIEBACK_TRACK',s,R)):Promise.resolve(null) ]);
+  if(!doc && !n && !akl) throw new Error(err.nat||err.doc||'no reply');
+  return {v:1, at:Date.now(), R, walks:wkBuild(s,{doc, now, nat:n, akl}), err:Object.keys(err).length?err:undefined};
+}
+// ----- keeping each campsite's walks on this phone -----
+const WK_V=1, WK_FRESH=20*3600e3, WKM={}, WKP={}, WKX={}, WKT={}, WKTRY={};   // WKM: lists in memory · WKP: look-ups under way · WKX: places that aren't campsites · WKT: terrain tiles
+let WKI={}, WK_IDX=null, wkKeeping=false, wkSoonT=null;              // WKI: which places have a saved list
+const wkSite=id=>BYID[id]||WKX[id]||null, wkPlace=s=>s.name.replace(/\s+(?:campsite|camp ?ground|scenic campsite)$/i,'')||s.name, wkWait=ms=>new Promise(r=>setTimeout(r,ms));
+function wkSpot(lat, lon, name){ const id='@'+(+lat).toFixed(3)+','+(+lon).toFixed(3); return WKX[id]={id, lat:+(+lat).toFixed(5), lon:+(+lon).toFixed(5), name, spot:true}; }
+const wkIndex=()=>WK_IDX||(WK_IDX=mdb.get('kv','walks-index').then(x=>{ if(x) WKI=Object.assign({}, x, WKI); }).catch(()=>{}));
+async function wkRead(id){ if(WKM[id]) return WKM[id]; try{ const c=await mdb.get('kv','walks:'+id); if(c && c.v===WK_V) return WKM[id]=c; }catch(e){} return null; }
+async function wkWrite(id){ const c=WKM[id]; if(!c) return; await wkIndex(); WKI[id]={at:c.at, n:c.walks.filter(w=>w.st!=='closed').length};
+  // room on a phone is limited: the last 80 places looked at are kept, and every campsite on a trip
+  const keep=new Set([].concat(...S.trips.map(t=>t.list.concat((t.days||[]).map(d=>d.stay))))), old=Object.keys(WKI).filter(k=>!keep.has(k)).sort((a,b)=>WKI[b].at-WKI[a].at).slice(80);
+  try{ await mdb.put('kv','walks:'+id, c); for(const k of old){ delete WKI[k]; delete WKM[k]; await mdb.del('kv','walks:'+k); } await mdb.put('kv','walks-index', WKI); }catch(e){} }
+// the saved list straight away if there is one, then a fresh look-up when that is old. cb runs each time there is something new to show.
+async function wkAsk(s, cb, o){ o=o||{}; cb=cb||(()=>{}); const id=s.id, R=Math.max(o.R||WK_R, WKM[id]?WKM[id].R:0); let c=await wkRead(id);
+  if(c) cb(c, '');
+  if(c && c.R>=R && !c.err && !o.force && Date.now()-c.at<(o.max||WK_FRESH)) return c;
+  if(navigator.onLine===false){ cb(c, 'off'); return c; }
+  try{ const n=await (WKP[id+R]=WKP[id+R]||wkFetch(s, R).finally(()=>{ delete WKP[id+R]; }));
+    if(n.err && c && !c.err && c.R>=R){ cb(c, 'part'); return c; }
+    // climbs already worked out carry over when the track hasn't changed
+    if(c){ const was={}; c.walks.forEach(w=>was[w.k]=w); n.walks.forEach(w=>{ const p=was[w.k]; if(!p || Math.abs((p.m0||p.m)-w.m)>30) return; if(p.h && !w.h) w.h=p.h; if(p.join===2){ ['path','m','m0','join'].forEach(k=>w[k]=p[k]); delete w.open; } (w.ends||[]).forEach((e,i)=>{ const q=(p.ends||[])[i]; if(q && q.h && Math.abs(q.m-e.m)<30) e.h=q.h; }); if(w.ends && p.ends && w.ends.length===p.ends.length && p.pick!=null) w.pick=p.pick; }); }
+    WKM[id]=n; wkWrite(id); cb(n, n.err?'part':''); return n; }
+  catch(e){ cb(c, c?'old':'fail'); return c; } }
+// heights from terrain tiles (about 30 m detail, a few small pictures for a whole area); 13 gives finer detail for a walk being saved
+async function wkTerr(pts, z){ z=z||12; const N=Math.pow(2,z)*256; if(Object.keys(WKT).length>60) Object.keys(WKT).forEach(k=>delete WKT[k]);
+  const load=k=>{ if(WKT[k]) return WKT[k]; WKT[k]=new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin='anonymous'; const tm=setTimeout(()=>rej(new Error('slow')), 20000);
+      im.onload=()=>{ clearTimeout(tm); const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d', {willReadFrequently:true}); g.drawImage(im,0,0); res(g.getImageData(0,0,256,256).data); };
+      im.onerror=()=>{ clearTimeout(tm); rej(new Error('tile')); }; im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+k+'.png'; });
+    WKT[k].catch(()=>{ delete WKT[k]; }); return WKT[k]; };
+  const at=async(x,y)=>{ const tx=Math.floor(x/256), ty=Math.floor(y/256), d=await load(z+'/'+tx+'/'+ty), i=((y-ty*256)*256+(x-tx*256))*4; return Math.max(0, d[i]*256+d[i+1]+d[i+2]/256-32768); }, out=[];
+  for(const p of pts){ const r=p[0]*Math.PI/180, X=(p[1]+180)/360*N-0.5, Y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*N-0.5, x=Math.floor(X), y=Math.floor(Y), a=X-x, b=Y-y;
+    const q=await Promise.all([at(x,y), at(x+1,y), at(x,y+1), at(x+1,y+1)]); out.push((q[0]*(1-a)+q[1]*a)*(1-b)+(q[2]*(1-a)+q[3]*a)*b); }
+  return out; }
+// kept with the line they belong to (the whole track, or one way from camp); for a very long track, the first 16 km unless all of it is asked for
+async function wkHeights(b, all){ const d=cumDist(b.path), L=d[d.length-1], T=all?L:Math.min(L,16000); if(b.h && b.h.s*(b.h.h.length-1)>=T-5) return b.h;
+  const sp=samplePts(T<L?pathBetween(b.path, d, 0, T):b.path, Math.min(400, Math.max(12, Math.round(T/25)+1))), h=await wkTerr(sp.pts); return b.h={s:+sp.step.toFixed(2), h:h.map(x=>Math.round(x))}; }
+// a track that passes the camp: the way that climbs is usually the way to the lookout, so start with that one (otherwise the longest)
+async function wkPick(w){ if(!w.ends || w.ends.length<2 || w.pick!=null) return; const h=await wkTerr([w.ends[0].path[0]].concat(w.ends.map(e=>e.path[e.path.length-1]))), up=h.slice(1).map(x=>x-h[0]), best=up.indexOf(Math.max(...up)); w.pick=up[best]-up[0]>=40?best:0; }
+// the climbs for the first walks on a list, three at a time (they mostly share the same terrain pictures); tell shows each as it arrives
+async function wkFill(id, n, tell){ const c=await wkRead(id); if(!c || navigator.onLine===false) return; let did=0, bad=0; const todo=wkOpenOnes(c).slice(0,n).filter(w=>!wkBase(w, wkDef(w)).h || (w.pick==null && w.ends && w.ends.length>1));
+  for(let i=0;i<todo.length && bad<3 && WKM[id]===c;i+=3) await Promise.all(todo.slice(i,i+3).map(async w=>{ try{ await wkPick(w); await wkHeights(wkBase(w, wkDef(w))); did++; if(tell) tell(w); }catch(e){ bad++; } }));
+  if(did) wkWrite(id); }
+// campsites on a trip are looked up ahead of time, so their walks are there with no signal; open or closed is checked again as the trip gets close
+const wkTripIds=t=>[...new Set(t.list.concat(t.days.map(d=>d.stay)).filter(id=>id && BYID[id]))];
+async function wkKeep(t, force){ if(!t || t.style==='fest' || wkKeeping) return 0; await wkIndex(); const ids=wkTripIds(t); let got=0; for(const id of ids) await wkRead(id);
+  if(navigator.onLine===false) return 0; const td=today(), near=t.from && nights(td, t.from)<=14 && (t.to||t.from)>=td, max=force?0:near?WK_FRESH:7*864e5; wkKeeping=true;
+  try{ for(const id of ids){ const c=WKM[id]; if((!c || c.err || Date.now()-c.at>max) && (force || Date.now()-(WKTRY[id]||0)>6e5)){ WKTRY[id]=Date.now(); const n=await wkAsk(BYID[id], null, {max:max||1, force}); if(n && n!==c) got++; await wkWait(600); }
+      if(!(navigator.connection && navigator.connection.saveData)) await wkFill(id, 10); } }
+  finally{ wkKeeping=false; } return got; }
+function wkSoon(t, ms){ clearTimeout(wkSoonT); wkSoonT=setTimeout(async()=>{ const was=JSON.stringify(t.days.map(d=>d.walks.map(id=>(wkNow(S.routes.find(r=>r.id===id))||{}).st))), ready=wkSaved(t).ok, got=await wkKeep(t);
+    if((got || wkSaved(t).ok!==ready || JSON.stringify(t.days.map(d=>d.walks.map(id=>(wkNow(S.routes.find(r=>r.id===id))||{}).st)))!==was) && curTab==='trips' && trip()===t && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')) renderTrips(); }, ms||2500); }
+const wkSaved=t=>{ const ids=wkTripIds(t), left=ids.filter(id=>!WKI[id]); return {ids, left, ok:!!ids.length && !left.length, at:ids.length&&!left.length?Math.min(...ids.map(id=>WKI[id].at)):0, n:ids.reduce((a,id)=>a+(WKI[id]?WKI[id].n:0),0)}; };
+// is a walk that is already in the plan still open? (from the latest list for its campsite)
+function wkNow(r){ const k=r&&r.wk, c=k&&WKM[k.s], w=c&&c.walks.find(x=>x.k===k.k); return w && w.st!=='open' ? {st:w.st, t:w.stTxt||(w.st==='closed'?'Closed':'Part closed'), by:w.by, at:c.at} : null; }
+
+// ----- words and numbers for one walk -----
+const wkKm=m=>m<950?Math.max(50,Math.round(m/50)*50)+' m':kmTxt(m/1000), wkSum=w=>w.kind==='loop'?w.m+Math.round((w.open||0)*1.15):w.m;
+const wkYoung=()=>{ const t=trip(), k=(t&&t.young)||S.set.young||'young'; return WALKERS.find(x=>x.k===k)||WALKERS[3]; };
+const wkNear=(w,s)=>{ const to=s.spot?'here':'camp'; return w.near<=250?(s.spot?'right here':'at camp'):w.near<950?Math.round(w.near/50)*50+' m from '+to:kmTxt(w.near/1000)+' from '+to; };
+const wkDoc=w=>w.time?w.time.replace(/\s+/g,' ').trim()+(w.time.length>=50?'…':''):'', wkWind=(a,b)=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(((Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180), b[0]-a[0])*180/Math.PI)+360)%360/45)%8];
+const wkTri=(n,cls)=>`<span class="tmk wktri${cls?' '+cls:''}" aria-hidden="true"><svg viewBox="0 0 34 32"><path d="M17 3 L31 29 H3 Z"/></svg><b>${n}</b></span>`;
+// how a walk is shown to begin with: from camp if the track passes it, and only the first part of a long one
+const wkBase=(w,o)=>o && o.end!=null && w.ends && w.ends[o.end] || w, wkPart=()=>({adult:5000, teen:5000, child:3000, young:2000}[wkYoung().k]||3000), wkWay=w=>w.ends?w.ends[w.pick||0].m:w.m, wkLong=w=>w.kind!=='loop' && wkWay(w)>wkPart()*2;
+const wkDef=w=>({end:w.ends?w.pick||0:null, far:wkLong(w)?wkPart():0, back:w.kind!=='loop', bike:!!w.ride});
+// a stand-in route for any stretch of a walk, so the app's own times, grades and height chart can be used on it
+function wkTake(w, o){ o=o||wkDef(w); const b=wkBase(w,o), d=cumDist(b.path), L=d[d.length-1], far=o.far && o.far<L?o.far:L, path=far<L?pathBetween(b.path, d, 0, far):b.path, r={id:'wk-view', name:w.name, track:path, back:!!o.back, mode:o.bike?'bike':'walk', rider:o.bike&&wkYoung().k!=='adult'?'kids':undefined, ele:null};
+  if(b.h && b.h.s*(b.h.h.length-1)>=far-5){ const H=b.h.h, n=Math.min(400, Math.max(12, Math.round(far/25)+1)), st=far/(n-1), h=[]; for(let i=0;i<n;i++){ const x=i*st/b.h.s, j=Math.max(0,Math.min(H.length-2,Math.floor(x))), f=Math.max(0,Math.min(1,x-j)); h.push(+(H[j]*(1-f)+H[j+1]*f).toFixed(1)); } r.ele={step:+st.toFixed(2), h, src:'Mapzen terrain tiles', at:today()}; }
+  return {r, len:far, full:L}; }
+const wkFig=(w,o)=>{ const x=wkTake(w,o), wi=walkInfo(x.r, {young:wkYoung().k}); return Object.assign(x, wi); };
+const wkBadges=w=>[w.st==='part'?`<span class="wkb part">${w.src==='doc'&&/note/.test(w.stTxt||'')?'Read the note':'Part closed'}</span>`:'', w.ride?'<span class="wkb">Bike trail</span>':w.bike!=null&&w.bike<=3?'<span class="wkb">Bikes too</span>':'', w.easy?'<span class="wkb">Buggy friendly</span>':'', w.odd?'<span class="wkb part">Check the distance</span>':''].join('');
+function wkOn(k){ const t=trip(); if(!t) return ''; const ids=S.routes.filter(r=>r.wk&&r.wk.k===k).map(r=>r.id), on=t.days.map((d,i)=>d.walks.some(x=>ids.includes(x))?i+1:0).filter(Boolean); return on.length?'Day '+on.join(', '):''; }
+function wkRowIn(w, n, s){ const shut=w.st==='closed', long=!shut&&wkLong(w), f=!shut&&wkBase(w,wkDef(w)).h?wkFig(w):null, on=wkOn(w.k), way=wkWay(w);
+  const size=shut?wkKm(w.m):w.kind==='loop'?wkKm(wkSum(w))+' loop':long?wkKm(way)+(way>25000?' long':' each way'):w.kind==='net'&&w.tot>w.m*1.5?wkKm(w.tot)+' of tracks':wkKm(way*2)+' there and back';
+  return `${shut?wkTri('×','shut'):wkTri(n||'')}<span class="wkn"><b>${esc(w.name)}</b><span class="wkf">${esc(size)}${f&&!long&&f.lg.up>=10?', climbs '+f.lg.up+' m':''}, ${esc(wkNear(w,s))}</span>${shut?`<span class="wkf shut">${esc(w.stTxt||'Closed')}</span>`:`<span class="wkf lite">${[w.g!=null?WK_GR[w.g]+' track':'', wkDoc(w)?'DOC says '+esc(wkDoc(w)):'', long?'Walk as much as you like':''].filter(Boolean).join(' · ')}</span>`}${shut?'':wkBadges(w)}${on?`<span class="wkb on">✓ On ${on}</span>`:''}</span><span class="wkt">${f?`<b>${hrsTxt(f.w.hrs)}</b><i style="color:${f.w.g[1]}">${f.w.g[0]}</i>${long?`<small>${wkPart()/1000} km and back</small>`:''}`:''}</span>`; }
+const wkRow=(w,n,s)=>`<button type="button" class="wkr" data-wk="${esc(w.k)}" data-n="${n||''}">${wkRowIn(w,n,s)}</button>`;
+const wkOpenOnes=c=>c.walks.filter(w=>w.st!=='closed'), wkShut=c=>c.walks.filter(w=>w.st==='closed');
+const wkNames=(c,n)=>{ const a=wkOpenOnes(c).slice(0,n).map(w=>w.name); return a.join(', '); };
+const wkCredit=c=>`Tracks: Department of Conservation and Herenga ā Nuku, the Outdoor Access Commission (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)${c&&c.walks.some(w=>w.src==='akl')?'; open and closed tracks © Auckland Council':''}${c?', loaded '+esc(new Date(c.at).toLocaleString('en-NZ',{day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})):''}. Always follow the signs at the track.`;
+
+// ----- the list for a campsite -----
+const WKU={id:null, ctx:null, chip:'all', more:false, k:null, v:null, y:0};
+const WK_CHIPS=[['all','All',()=>true],['camp','From camp',w=>w.near<=1000&&!w.ride],['easy','Short and easy',w=>{ if(w.ride || w.st!=='open' || wkLong(w) || (w.kind==='loop'?wkSum(w):wkWay(w)*2)>6000) return false; return wkBase(w,wkDef(w)).h?/^(?:Easy|Moderate)$/.test(wkFig(w).w.g[0]):w.g==null||w.g<=1; }],['loop','Loops',w=>w.kind==='loop'],['bike','Bikes',w=>w.bike!=null]];
+function wkList(id, ctx, keep){ const s=wkSite(id); if(!s) return; if(!keep || WKU.id!==id) Object.assign(WKU, {id, chip:'all', more:false, y:0}); WKU.ctx=ctx||null; WKU.k=null;
+  const day=ctx&&ctx.day!=null?ctx.day:null, head=sub=>`<div class="th-sign"><div class="th-name">Walks near ${esc(wkPlace(s))}</div><div class="th-meta" id="wkSub">${sub}</div></div>`, live=()=>WKU.id===id && !WKU.k && $('modal').classList.contains('show') && $('wkBox');
+  const draw=(c, why)=>{ if(!live()) return; const B=$('wkBox');
+    if(!c){ $('wkSub').textContent=why==='off'?'No signal':'Could not look them up'; B.innerHTML=`<div class="card warn"><b>${why==='off'?'These walks aren’t on this phone yet.':'The track lists didn’t answer.'}</b> ${why==='off'?'Open this campsite once with signal and its walks are kept. Campsites on your trip are saved by themselves.':'Check the connection and try again.'}</div><div class="btns"><button class="btn dark wide" type="button" id="wkTry">Try again</button></div>`; $('wkTry').onclick=()=>wkList(id, ctx); return; }
+    const open=wkOpenOnes(c), shut=wkShut(c), chip=WK_CHIPS.find(x=>x[0]===WKU.chip)||WK_CHIPS[0], num=new Map(open.map((w,i)=>[w.k,i+1])), list=open.filter(chip[2]), first=WKU.more?list:list.slice(0,8), Y=wkYoung(), age=Math.floor((Date.now()-c.at)/3600e3);
+    $('wkSub').innerHTML=`${open.length} open within ${Math.round(c.R/1000)} km${shut.length?', '+shut.length+' closed':''}${day!=null?'. Choose one for Day '+(day+1):''}`;
+    const notes=[c.err?'One of the track lists didn’t answer, so some walks may be missing.':'', why==='off'||why==='old'?'No signal, so this is the list saved '+(age<1?'just now':age<24?age+' hour'+(age>1?'s':'')+' ago':agoTxt(c.at))+'. Tracks may have closed since.':''].filter(Boolean);
+    B.innerHTML=`${notes.map(x=>`<div class="card warn">${x}</div>`).join('')}
+      ${open.length>5?`<div class="wkchips" role="group" aria-label="Show">${WK_CHIPS.map(x=>{ const n=open.filter(x[2]).length; return x[0]!=='all'&&(!n||n===open.length)?'':`<button type="button" class="chip${x[0]===chip[0]?' on':''}" data-wkc="${x[0]}" aria-pressed="${x[0]===chip[0]}">${s.spot&&x[0]==='camp'?'Close by':x[1]} ${n}</button>`; }).join('')}</div>`:''}
+      ${open.length?`<div class="wkwho"><label for="wkWho">Times and grades for</label><select id="wkWho">${opt(Object.fromEntries(WALKERS.map(x=>[x.k,x.t])), Y.k)}</select></div>`:`<div class="card">No open tracks within ${Math.round(c.R/1000)} km on the official lists.</div>`}
+      <div class="wkl" id="wkRows">${first.map(w=>wkRow(w, num.get(w.k), s)).join('')}</div>
+      <div class="btns">${list.length>first.length?`<button class="btn ghost wide" type="button" id="wkMore">Show ${list.length-first.length} more</button>`:''}${open.length?`<button class="btn dark" type="button" id="wkMap">Show on the map</button>`:''}${c.R<25000?`<button class="btn ghost" type="button" id="wkFar">Look out to 25 km</button>`:''}</div>
+      ${shut.length?`<details class="tmore"><summary>Closed right now (${shut.length})</summary><div class="wkl">${shut.slice(0,25).map(w=>wkRow(w,0,s)).join('')}</div>${shut.length>25?`<div class="hint">And ${shut.length-25} more further away.</div>`:''}</details>`:''}
+      <div class="hint">${wkCredit(c)}</div>`;
+    B.querySelectorAll('[data-wkc]').forEach(b=>b.onclick=()=>{ WKU.chip=b.dataset.wkc; WKU.more=false; draw(c, why); fill(); });
+    B.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{ WKU.y=$('mbox').scrollTop; wkView(id, b.dataset.wk, ctx, true); });
+    if($('wkWho')) $('wkWho').onchange=e=>{ const t=trip(); if(t) t.young=e.target.value; else S.set.young=e.target.value; persist(); draw(c, why); if(curTab==='trips') renderTrips(); };
+    if($('wkMore')) $('wkMore').onclick=()=>{ WKU.more=true; draw(c, why); fill(); };
+    if($('wkMap')) $('wkMap').onclick=()=>{ closeModal(); wkMap(id, null, null, ctx); };
+    if($('wkFar')) $('wkFar').onclick=()=>{ $('wkFar').disabled=true; $('wkFar').textContent='Looking…'; wkAsk(s, (c2,y)=>{ if(c2 && c2.R>=25000){ draw(c2,y); fill(); } else if(y && live() && $('wkFar')){ $('wkFar').disabled=false; $('wkFar').textContent='Look out to 25 km'; toast(y==='off'?'Needs signal to look further out.':'That didn’t work — try again.'); } }, {R:25000}); };
+    if(WKU.y){ $('mbox').scrollTop=WKU.y; WKU.y=0; } };
+  const fill=()=>wkFill(id, WKU.more?40:10, w=>{ const c=WKM[id]; if(!live()||!c) return; const b=[...document.querySelectorAll('#wkRows [data-wk]')].find(x=>x.dataset.wk===w.k); if(b) b.innerHTML=wkRowIn(w, +b.dataset.n, s); });
+  showModal(`${head('Looking them up…')}<div id="wkBox"><div class="wkwait"><i></i><i></i><i></i></div></div><div class="btns"><button class="btn ghost wide" type="button" id="wkX">${ctx&&ctx.tid?'Back to the trip':'Close'}</button></div>`);
+  $('wkX').onclick=closeModal;
+  wkAsk(s, (c,why)=>{ draw(c,why); if(c) fill(); if(c && WKL.id===id) wkDraw(); }); }
+
+// ----- one walk: how far to go, how long it takes your crew, and which day -----
+function wkView(id, k, ctx, fromList, V0){ const s=wkSite(id), c=WKM[id], w=c&&c.walks.find(x=>x.k===k); if(!s||!w) return; WKU.id=id; WKU.k=k; WKU.ctx=ctx||null;
+  const V=WKU.v=V0||wkDef(w), shut=w.st==='closed', len=()=>cumDist(wkBase(w,V).path).pop(), live=()=>WKU.k===k && WKU.id===id && $('modal').classList.contains('show') && $('wkOne');
+  const head=i=>{ const p=w.ends[i].path; return wkWind(p[0], p[p.length-1]); }, title=()=>w.name+(V.end!=null?', heading '+head(V.end):'')+(V.far&&V.far<len()?', first '+V.far/1000+' km':'');
+  // "Head north" for each way from camp; two that share a bearing are told apart by their length
+  const where=shut||!w.ends?[]:w.ends.map((e,i)=>[i,'Head '+head(i),e.m]).concat(Math.abs(w.m-w.ends[0].m)>250?[[-1,'Whole track',w.m]]:[]); let hFail=false;
+  const draw=()=>{ if(!live()) return; const f=wkFig(w,V), F=f.full, Y=f.W, st=f.st, t=ctx&&ctx.tid?S.trips.find(x=>x.id===ctx.tid):trip(), ds=t?wkDays(t,id):[], opts=shut||w.kind==='loop'||F<1600?[]:[1000,2000,3000,5000,8000,12000].filter(x=>x<F-350).concat([0]);
+    const facts=[w.g!=null?'Graded '+WK_GR[w.g].toLowerCase()+(w.src==='doc'?' by DOC':''):'', wkDoc(w)?'DOC says '+esc(wkDoc(w)):'', wkNear(w,s)==='at camp'?'The track passes the campsite':wkNear(w,s)==='right here'?'':esc(wkNear(w,s)[0].toUpperCase()+wkNear(w,s).slice(1))].filter(Boolean);
+    const dog={off:'Dogs allowed off the lead',lead:'Dogs allowed on a lead',times:'Dogs allowed at some times only',permit:'Dogs need a permit',no:'No dogs'}[w.dog], cards=[];
+    if(shut) cards.push(`<b>Closed.</b> ${esc(w.stTxt||'')}${/[.!?]$/.test(w.stTxt||'')?'':'.'}`);
+    else if(w.st==='part') cards.push(w.src==='doc'&&/note/.test(w.stTxt||'')?'<b>Read DOC’s note above</b> before you choose this one.':`<b>Part of this track is closed.</b> ${w.src==='akl'?'Only the open part is shown.':'Check which part before you go.'}`);
+    else if(w.stTxt) cards.push(esc(w.stTxt)+'.');
+    if(w.odd===2) cards.push('<b>DOC’s time is much longer than this line would take.</b> DOC’s map may only show part of the track, so go by DOC’s time and check its page.'); else if(w.odd) cards.push(`<b>DOC’s time doesn’t fit the map line.</b> One of them may be out of date${/end/.test(w.intro||'')?'':', or only part of the track is open'}. Check DOC’s page.`);
+    if(w.open) cards.push(`~This is a loop, but the map leaves out about ${wkKm(w.open)} between its two ends. Allow extra time, or follow the signs back to the start.`);
+    if(w.join===2) cards.push('~DOC’s map leaves out the last part of this loop, so the line follows the nearest path or road back to the start.');
+    if(w.kind==='net') cards.push(`~Several tracks join up here, ${wkKm(w.tot)} in all. The line is the longest way through.`);
+    const who=V.bike?(Y.k==='kids'?'for kids on bikes':'by bike'):{adult:'for an adult', teen:'for a teen', child:'for a child', young:'for a young child'}[Y.k]||'', tile=(b,x,col)=>`<div><b${col?` style="color:${col}"`:''}>${b}</b>${x}</div>`, GC={'#2E7D32':'#8BD08F','#B8860B':'#F4C542','#E65100':'#FFA45C','#B00000':'#FF9C8F','#6A1B9A':'#D9A8F0'};
+    $('wkOne').innerHTML=`${w.intro?`<p class="wkp">${esc(w.intro)}</p>`:''}${cards.map(x=>x[0]==='~'?`<div class="card">${x.slice(1)}</div>`:`<div class="card warn">${x}</div>`).join('')}
+${shut?'':`      <div class="stats wkst">${tile(f.lg.km<10?f.lg.km.toFixed(1):Math.round(f.lg.km),'km'+(f.r.back?' there and back':w.kind==='loop'?' loop':''))}${tile(st?f.lg.up:hFail?'?':'…','m climb')}${tile(hrsTxt(f.w.hrs),who+(st?'':', if flat'))}${tile(st?f.w.g[0]:hFail?'?':'…',who,st?GC[f.w.g[1]]:'')}</div>
+      ${where.length>1?`<h4 class="wkq">${s.spot?'Which way?':'From camp, which way?'}</h4><div class="wkc">${where.map(x=>`<button type="button" class="${(V.end==null?-1:V.end)===x[0]?'on':''}" data-wd="${x[0]}" aria-pressed="${(V.end==null?-1:V.end)===x[0]}"><b>${esc(x[1])}</b><small>${wkKm(x[2])}</small></button>`).join('')}</div>`:''}
+      ${opts.length?`<h4 class="wkq">How far before you turn back?</h4><div class="wkc">${opts.map(x=>{ const g=wkFig(w, Object.assign({}, V, {far:x})), on=(V.far||0)===x; return `<button type="button" class="${on?'on':''}" data-wf="${x}" aria-pressed="${on}"><b>${x?x/1000+'&nbsp;km':'The end, '+wkKm(F).replace(' ','&nbsp;')}</b><small${g.st&&!on?` style="color:${g.w.g[1]}"`:''}>${g.st?g.w.g[0]:hrsTxt(g.w.hrs)}</small></button>`; }).join('')}</div>`:''}
+      ${w.kind==='loop'?'':`<div class="wkc two"><button type="button" class="${V.back?'on':''}" data-wb="1" aria-pressed="${V.back}"><b>There and back</b></button><button type="button" class="${V.back?'':'on'}" data-wb="0" aria-pressed="${!V.back}"><b>One way</b></button></div>`}
+      ${st?profileSvg(f.r, st):hFail?'<div class="hint">The climb couldn’t be worked out'+(navigator.onLine===false?' without signal':'')+', so times are for flat ground.</div>':'<div class="hint">Working out the climb…</div>'}
+      <table class="kvt">${(V.bike?RIDERS.filter(x=>x.k!=='road'):WALKERS).map(x=>{ const g=walkFor(x, f.lg, st); return `<tr><th>${esc(x.t)}</th><td><b>${hrsTxt(g.hrs)}</b>${st?` <span class="gbadge" style="background:${g.g[1]}">${g.g[0]}</span>`:''}</td></tr>`; }).join('')}${dog?`<tr><th>Dogs</th><td>${dog}</td></tr>`:''}${w.bike!=null?`<tr><th>Bikes</th><td>${['Allowed, grade not recorded','Allowed, easiest (grade 1)','Allowed, easy (grade 2)','Allowed, intermediate (grade 3)','Advanced riders only (grade 4)','Expert riders only (grade 5)','Extreme (grade 6)'][w.bike]||'Allowed'}</td></tr>`:''}${w.easy?'<tr><th>Access</th><td>Listed as good for wheelchairs and buggies</td></tr>':''}${w.by||w.place?`<tr><th>Looked after by</th><td>${esc([w.by,w.place].filter(Boolean).join(', '))}</td></tr>`:''}</table>
+`}      <div class="hint">${shut?wkKm(wkSum(w))+(w.kind==='loop'?' loop, ':' one way, ')+esc(wkNear(w,s))+'. ':facts.map(x=>x+(/…$/.test(x)?' ':'. ')).join('')}${!shut&&w.src==='akl'?'In kauri country, scrub and spray your shoes at the cleaning station before and after. ':''}</div>
+      <div class="btns"><button class="btn ghost" type="button" id="wkShow">Show on the map</button>${shut?'':`<a class="btn ghost wka" href="https://www.google.com/maps/dir/?api=1&destination=${f.r.track[0][0]},${f.r.track[0][1]}" target="_blank" rel="noopener">Directions to the start</a>`}${w.link?`<a class="btn dark wide wka" href="${esc(w.link)}" target="_blank" rel="noopener">${w.src==='doc'?'Check DOC’s page for alerts':w.src==='akl'?'Check the council page':'Track web page'}</a>`:''}</div>
+      <div class="hint">${wkCredit(c)}</div>
+      ${shut?'':`<div class="wkadd">${ds.length?`<select id="wkDay" aria-label="Which day">${ds.map(x=>`<option value="${x.i}"${x.sel?' selected':''}>${esc(x.t)}</option>`).join('')}<option value="-1">No day yet, just save it</option></select>`:''}<button class="btn tnextbtn" type="button" id="wkAdd">${ds.length?'Add to this day':'Save this walk'}</button></div>`}`;
+    if(st){ const sv=$('wkOne').querySelector('svg.prof'); if(sv) bindProfile(sv, f.r, st); }
+    $('wkOne').querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ V.set=1; V.end=+b.dataset.wd<0?null:+b.dataset.wd; const F=len(); V.far=F>wkPart()*2?(V.far&&V.far<F-350?V.far:wkPart()):0; draw(); climb(); });
+    $('wkOne').querySelectorAll('[data-wf]').forEach(b=>b.onclick=()=>{ V.far=+b.dataset.wf; draw(); climb(); });
+    $('wkOne').querySelectorAll('[data-wb]').forEach(b=>b.onclick=()=>{ V.back=b.dataset.wb==='1'; draw(); });
+    $('wkShow').onclick=()=>{ closeModal(); wkMap(id, k, V, ctx); };
+    if($('wkAdd')) $('wkAdd').onclick=()=>wkAdd(s, w, Object.assign({}, V), title(), t, $('wkDay')?+$('wkDay').value:-1, ctx); };
+  showModal(`${fromList?`<button type="button" class="linkbtn wkback" id="wkBack">‹ All walks near ${esc(wkPlace(s))}</button>`:''}<div class="th-sign"><div class="th-name">${esc(w.name)}</div><div class="th-meta">${esc([w.by||'', 'near '+wkPlace(s)].filter(Boolean).join(', '))}</div></div><div id="wkOne"></div><div class="btns"><button class="btn ghost wide" type="button" id="wkX">Close</button></div>`);
+  $('wkX').onclick=()=>fromList?wkList(id, ctx, true):closeModal(); $('wkX').textContent=fromList?'Back to the list':'Close'; if($('wkBack')) $('wkBack').onclick=()=>wkList(id, ctx, true);
+  // the climb for the way that is chosen, if it isn't known yet
+  const climb=async()=>{ const b=wkBase(w,V), L=len(), need=V.far&&V.far<L?V.far:L; if(b.h && b.h.s*(b.h.h.length-1)>=need-5) return; try{ await wkHeights(b, need>16000); wkWrite(id); }catch(e){ hFail=true; } draw(); };
+  draw();
+  (async()=>{ let ch=false;
+    // a loop the map leaves open: follow the nearest path or road round to the start
+    if(w.open && !shut && navigator.onLine!==false){ try{ const q=await routeSeg(w.path[w.path.length-1], w.path[0], 'walk'), ql=cumDist(q).pop(); if(ql<Math.max(w.open*2.2, w.open+500) && ql<w.m){ w.m0=w.m; w.path=w.path.concat(q.slice(1).map(p=>[p[0],p[1]])); w.m=Math.round(cumDist(w.path).pop()); w.tot=Math.max(w.tot,w.m); delete w.open; delete w.h; w.join=2; ch=true; } }catch(e){} }
+    if(!V.set && !V0 && w.ends && w.pick==null){ try{ await wkPick(w); ch=true; if(!V.set) Object.assign(V, wkDef(w)); }catch(e){} }
+    if(ch){ wkWrite(id); if(WKL.id===id) wkDraw(); draw(); } climb(); })(); }
+// the trip's days for the picker, with the best one for this campsite chosen: a full day there with nothing planned yet
+function wkDays(t, id){ const n=t.days.length, D=t.days.map((d,i)=>{ const here=d.stay===id&&i<n-1, was=i>0&&t.days[i-1].stay===id; return {i, t:'Day '+(i+1)+(t.from?', '+new Date(dayDate(t,i)+'T12:00:00').toLocaleDateString('en-NZ',{weekday:'short'}):''), sc:(here&&was?4:here||was?2:0)+(here||was?(d.walks.length?0:1):0)}; });
+  const day=WKU.ctx&&WKU.ctx.tid===t.id&&WKU.ctx.day!=null?WKU.ctx.day:(D.slice().sort((a,b)=>b.sc-a.sc||a.i-b.i)[0]||{}).i; D.forEach(x=>x.sel=x.i===day); return D; }
+async function wkAdd(s, w, V, name, t, day, ctx){ const b=$('wkAdd'); if(b){ b.disabled=true; b.textContent='Adding…'; }
+  const x=wkTake(w, V), path=x.r.track.map(p=>[rr(p[0]),rr(p[1])]), same=S.routes.find(r=>r.wk && r.wk.k===w.k && r.track && !!r.back===!!x.r.back && (r.mode==='bike')===!!V.bike && Math.abs(routeLen(r)-x.len)<30 && ll2(r.track[0],path[0])<30);
+  let r=same; if(!r){ r={id:uid('r'), name, follow:false, wps:[path[0], path[path.length-1]], segs:[], track:path, ele:x.r.ele, back:!!x.r.back, notes:[wkDoc(w)?'DOC says '+wkDoc(w)+'.':'', w.intro||''].filter(Boolean).join(' ').slice(0,420), made:today(), mode:V.bike?'bike':'walk', wk:{k:w.k, s:s.id, by:w.by||'', u:w.link||undefined}};
+    if(V.bike && x.r.rider) r.rider=x.r.rider;
+    // finer heights for the walk you keep; the ones already shown will do when there is no signal
+    if(navigator.onLine!==false){ try{ const sp=samplePts(path, Math.min(400, Math.max(20, Math.round(x.len/25)))), h=await Promise.race([wkTerr(sp.pts, 13), wkWait(6000).then(()=>{ throw new Error('slow'); })]); r.ele={step:+sp.step.toFixed(2), h:h.map(v=>Math.round(v*10)/10), src:'Mapzen terrain tiles', at:today()}; }catch(e){} }
+    S.routes.push(r); }
+  const D=t&&day>=0&&t.days[day]; let msg; if(D){ if(D.walks.includes(r.id)) msg=r.name+' is already on Day '+(day+1)+'.'; else { D.walks.push(r.id); msg=r.name+' added to Day '+(day+1)+'.'; } } else msg=r.name+' saved. Find it under 🥾 Walks.';
+  persist(); drawRoutes(); closeModal(); if(WKL.id===s.id) wkDraw(); if(!r.ele && navigator.onLine!==false) fetchEle(r);
+  if(ctx && ctx.tid){ TRIP_OPEN.add('days'); backToTrip('[data-dwnew="'+Math.max(0,day)+'"]'); } else if(curTab==='trips') renderTrips(); else if(curTab==='areas') renderRoutes();
+  toast(msg, 5000); }
+
+// ----- on the map: the walks around the campsite you tapped -----
+map.createPane('walks').style.zIndex=410;
+const wkLayer=L.layerGroup().addTo(map), WKL={id:null, k:null, v:null, ctx:null, t:null};   // whose walks are drawn, the one picked out, how much of it, and the trip day it is for
+const wkPill=document.createElement('div'); wkPill.id='wkPill'; wkPill.innerHTML='<button type="button" id="wkPillGo"></button><button type="button" id="wkPillX" aria-label="Hide these walks">✕</button>'; L.DomEvent.disableClickPropagation(wkPill); map.getContainer().appendChild(wkPill);
+$('wkPillX').onclick=()=>{ if(WKL.k){ WKL.k=WKL.v=null; wkDraw(); } else wkHide(); };
+$('wkPillGo').onclick=()=>{ if(WKL.k) wkView(WKL.id, WKL.k, WKL.ctx, true, WKL.v); else wkList(WKL.id, WKL.ctx, true); };
+function wkHide(){ WKL.id=WKL.k=WKL.v=WKL.ctx=null; wkDraw(); }
+const wkZoom=()=>map.getContainer().classList.toggle('wk-far', map.getZoom()<12); map.on('zoomend', wkZoom);
+function wkDraw(){ wkLayer.clearLayers(); const s=WKL.id&&wkSite(WKL.id), c=s&&WKM[WKL.id]; map.attributionControl.removeAttribution(ATTR.wk); if(!c || !c.walks.length){ wkPill.classList.remove('show'); return; }
+  const open=wkOpenOnes(c), sel=WKL.k&&c.walks.find(w=>w.k===WKL.k), mine=new Set(S.routes.filter(r=>r.wk&&routeLen(r)>0.9*((c.walks.find(w=>w.k===r.wk.k)||{}).m||1e9)).map(r=>r.wk.k)), P='walks', go=k=>e=>{ if(mode){ map.fire('click', e); return; } L.DomEvent.stopPropagation(e); wkView(WKL.id, k, null, true); };
+  const part=sel?(WKL.v?wkTake(sel,WKL.v).r.track:sel.path):null, line=w=>{ const on=sel===w, shut=w.st==='closed', lines=on?[part]:w.lines||[w.path]; if(on) L.polyline(w.lines||[w.path], {pane:P, color:'#EE6C1B', weight:3, opacity:0.8, dashArray:'3 6', interactive:false}).addTo(wkLayer);
+    if(!shut || on) L.polyline(lines, {pane:P, color:'#fff', weight:on?10:7, opacity:0.9, interactive:false}).addTo(wkLayer);
+    L.polyline(lines, Object.assign({pane:P, interactive:false}, shut?{color:'#B00000', weight:on?5:3, opacity:0.85, dashArray:'1 7'}:{color:'#EE6C1B', weight:on?6:3.5, opacity:1, dashArray:on?null:'7 6'})).addTo(wkLayer);
+    const hit=L.polyline(lines, {pane:P, color:'#000', weight:24, opacity:0}).on('click', go(w.k)).addTo(wkLayer); if(!COMPACT) hit.bindTooltip(esc(w.name)+(shut?' (closed)':', '+wkKm(wkSum(w))), {sticky:true}); };
+  wkShut(c).slice(0,20).forEach(w=>{ if(w!==sel) line(w); }); open.slice(0,30).slice().reverse().forEach(w=>{ if(w!==sel && !mine.has(w.k)) line(w); }); if(sel) line(sel);
+  (sel?[]:open.slice(0,12)).forEach((w,i)=>{ const d=cumDist(w.path), p=sampleAt(w.path, d, d[d.length-1]/2); L.marker(p, {icon:L.divIcon({className:'wkm', html:wkTri(i+1), iconSize:[34,32], iconAnchor:[17,20]}), keyboard:false, zIndexOffset:-200}).on('click', go(w.k)).addTo(wkLayer); });
+  if(sel){ const q=part[0], z=part[part.length-1]; L.circleMarker(q, {pane:P, radius:7, color:'#fff', weight:2, fillColor:'#2E7D32', fillOpacity:1, interactive:false}).addTo(wkLayer); if(sel.kind!=='loop') L.circleMarker(z, {pane:P, radius:7, color:'#fff', weight:2, fillColor:'#B00000', fillOpacity:1, interactive:false}).addTo(wkLayer); }
+  map.attributionControl.addAttribution(ATTR.wk); wkZoom();
+  $('wkPillGo').textContent=sel?sel.name+', details':(open.length===1?'1 walk':open.length+' walks')+' near '+wkPlace(s); wkPill.classList.add('show'); }
+function wkMap(id, k, V, ctx){ const s=wkSite(id), c=WKM[id]; if(!s||!c) return; map.closePopup(); WKL.id=id; WKL.k=k||null; WKL.v=V||null; WKL.ctx=ctx||null; wkDraw(); if(COMPACT) closeSheet();
+  const w=k&&c.walks.find(x=>x.k===k), B=L.latLngBounds([[s.lat,s.lon]]); (w?[w]:wkOpenOnes(c).filter(x=>x.near<4000 && x.m<12000).slice(0,8)).forEach(x=>x.path.forEach(p=>B.extend(p)));
+  const fit=w?L.latLngBounds(V?wkTake(w,V).r.track:w.path):B; map.fitBounds(fit, COMPACT?{paddingTopLeft:[60,116], paddingBottomRight:[24,40], maxZoom:16}:{padding:[60,60], maxZoom:15}); }
+// the button in a campsite's popup, filled in once the walks are known
+const wkPopBtn=s=>{ const c=WKM[s.id], n=c?wkOpenOnes(c).length:0; return `<button type="button" class="wkpb" data-pa="walks">${wkTri('')}<span><b>${c?(n?n+(n===1?' walk':' walks')+' near here':'Walks near here'):'Walks near here'}</b><small>${c?(n?esc(wkNames(c,3)):'None open within '+Math.round(c.R/1000)+' km. Tap to look further out.'):S.set.wkOff?'Tap to see them':navigator.onLine===false?'Needs signal the first time':'Looking them up…'}</small></span></button>`; };
+map.on('popupopen', e=>{ const el=e.popup.getElement(), box=el&&el.querySelector('[data-sid]'), s=box&&BYID[box.dataset.sid]; if(!s || S.set.wkOff) return; clearTimeout(WKL.t);
+  // a short pause, so flicking past several campsites doesn't look every one up
+  WKL.t=setTimeout(()=>{ if(!map.hasLayer(e.popup)) return; wkAsk(s, (c,why)=>{ const b=map.hasLayer(e.popup) && e.popup.getElement() && e.popup.getElement().querySelector('[data-sid="'+CSS.escape(s.id)+'"] .wkpb');
+      if(b){ if(c){ const t=document.createElement('div'); t.innerHTML=wkPopBtn(s); b.innerHTML=t.firstChild.innerHTML; } else b.querySelector('small').textContent=why==='off'?'Needs signal the first time':'Couldn’t look them up. Tap to try again.'; }
+      if(c && map.hasLayer(e.popup)){ WKL.id=s.id; WKL.k=WKL.v=WKL.ctx=null; wkDraw(); } }); }, WKM[s.id]?60:350); });
+// on the campsite's details card: the best few, and the way to the rest
+function wkCard(s, el){ if(!el) return; wkAsk(s, (c,why)=>{ if(!document.body.contains(el)) return; if(!c){ el.innerHTML=`<h2>Walks near here</h2><div class="hint">${why==='off'?'Needs signal the first time. Campsites on your trip are saved by themselves.':'The track lists didn’t answer.'} <button type="button" class="linkbtn" id="scWkT">Try again</button></div>`; $('scWkT').onclick=()=>wkCard(s, el); return; }
+    const open=wkOpenOnes(c); el.innerHTML=`<h2>Walks near here</h2><div class="wkl">${open.slice(0,4).map((w,i)=>wkRow(w,i+1,s)).join('')||`<div class="hint">None open within ${Math.round(c.R/1000)} km.</div>`}</div><button class="btn dark wkall" type="button">${open.length>4?'See all '+open.length+' walks':open.length?'See the list':'Look further out'}</button>`;
+    el.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>wkView(s.id, b.dataset.wk, null, true)); el.querySelector('.wkall').onclick=()=>wkList(s.id);
+    wkFill(s.id, 4, w=>{ const b=[...el.querySelectorAll('[data-wk]')].find(x=>x.dataset.wk===w.k); if(b) b.innerHTML=wkRowIn(w, +b.dataset.n, s); }); }); }
+// from the Walks tab: pick where to look
+function wkPlaces(){ const t=trip(), ids=t?wkTripIds(t):[], c=map.getCenter(), favs=SITES.filter(s=>st(s.id).f && !ids.includes(s.id)).slice(0,6), row=(id,a,b)=>`<button type="button" class="wkr plain" data-wp="${esc(id)}"><span class="wkn"><b>${esc(a)}</b><span class="wkf">${esc(b)}</span></span></button>`;
+  showModal(`<h3>Walks near which place?</h3><div class="wkl">${ids.map(id=>row(id, BYID[id].name, 'On '+t.name+(WKI[id]?', '+WKI[id].n+' walks saved':''))).join('')}${favs.map(s=>row(s.id, s.name, 'One of your favourites')).join('')}${row('map','The middle of the map','Wherever you’ve moved it to')}${row('me','Where I am now','Uses your location')}</div><div class="hint">You can also tap any campsite on the map, and its walks are drawn around it.</div><div class="btns"><button class="btn ghost wide" type="button" data-close>Close</button></div>`);
+  $('mbox').querySelectorAll('[data-wp]').forEach(b=>b.onclick=()=>{ const x=b.dataset.wp, go=s=>{ WKL.id=s.id; WKL.k=WKL.v=WKL.ctx=null; wkList(s.id); };
+    if(x==='map') go(wkSpot(c.lat, c.lng, 'the middle of the map')); else if(x==='me'){ if(!navigator.geolocation){ toast('Location not available.'); return; } b.querySelector('.wkf').textContent='Finding you…'; navigator.geolocation.getCurrentPosition(p=>go(wkSpot(p.coords.latitude, p.coords.longitude, 'where you are')), ()=>toast('Could not get your location.'), {enableHighAccuracy:true, timeout:15000}); }
+    else go(BYID[x]); }); }
+// when the app opens: what is saved, then a quiet refresh for trips still to come
+async function wkBoot(){ await wkIndex(); const td=today(), T=S.trips.filter(t=>t.days && t.style!=='fest' && (t.to||t.from||'9')>=td).sort((a,b)=>(a.from||'9').localeCompare(b.from||'9')); for(const t of T) for(const id of wkTripIds(t)) await wkRead(id);
+  if(curTab==='trips' && trip()) renderTrips(); for(const t of T.slice(0,3)) await wkKeep(t); }
+
 // ---------- boot ----------
 function boot(){
   addFcOverlay(); addLinzLayers(); slopeZoom(); rebuild(); renderFilters(); attrib(); refresh(); renderSets(); renderMine(); srcStat(); drawAreas(); drawFc(); savedNote(); applyMode();
@@ -5951,6 +6362,7 @@ function boot(){
   if(navigator.onLine!==false && stale(DOC.at)) loadDoc(true);
   if(navigator.onLine!==false && !OSM.sites.length) loadOsm('all', true);
   document.documentElement.classList.toggle('night', !!S.set.night);
+  setTimeout(wkBoot, 1500);
   const hashed=tripFromHash() || joinFromHash();
   if(hashed){}
   else if(!S.seen) setTimeout(showWelcome, 500);
