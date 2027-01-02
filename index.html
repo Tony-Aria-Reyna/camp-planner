@@ -6069,7 +6069,7 @@ function wkPath(lines, camp, o){ o=o||{};
 // where the track passes the campsite, the routes from there to each of its ends (longest first, at most three)
 function wkEnds(G, all, P){ let bi=-1, bk=0, bd=all>6000?1500:400, bp=null;
   G.E.forEach((e,i)=>{ const l=e.l; for(let k=1;k<l.length;k++){ const a=l[k-1], b=l[k], dx=b[0]-a[0], dy=b[1]-a[1], q=dx*dx+dy*dy, f=q?Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/q)):0, x=a[0]+dx*f, y=a[1]+dy*f, d=Math.hypot(x,y); if(d<bd){ bd=d; bi=i; bk=k; bp=[x,y,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f]; } } });
-  if(bi<0) return undefined; const e=G.E[bi], h1=e.l.slice(0,bk).concat([bp]), h2=[bp].concat(e.l.slice(bk)), d1=wkL(h1), d2=wkL(h2); let c;
+  if(bi<0 || (all<1500 && bd>150)) return undefined; const e=G.E[bi], h1=e.l.slice(0,bk).concat([bp]), h2=[bp].concat(e.l.slice(bk)), d1=wkL(h1), d2=wkL(h2); let c;
   if(d1<60) c=e.a; else if(d2<60) c=e.b; else { c=G.N.length; G.N.push(bp); G.E.splice(bi,1,{a:e.a,b:c,l:h1,d:d1},{a:c,b:e.b,l:h2,d:d2}); G.index(); }
   const R=G.from(c), tips=G.V.filter(v=>v!==c && G.deg(v)===1 && R.dist[v]>350).sort((a,b)=>R.dist[b]-R.dist[a]), out=[];
   for(const v of tips.slice(0,30)){ const t=G.trace(R,v), es=new Set(t.es); if(out.some(o=>{ let sh=0; o.es.forEach(i=>{ if(es.has(i)) sh+=G.E[i].d; }); return sh>0.6*Math.min(o.m,R.dist[v]); })) continue; out.push({es, m:R.dist[v], l:G.run(t.es,t.s)}); if(out.length>2) break; }
@@ -6133,15 +6133,17 @@ function wkBuild(s, raw){
   out.forEach(w=>{ w.sc=+score(w).toFixed(2); Object.keys(w).forEach(k=>{ if(k[0]==='_' || w[k]===undefined || w[k]==='' || w[k]===null) delete w[k]; }); });
   return out.filter(w=>w.st!=='closed').sort((a,b)=>a.sc-b.sc).slice(0,60).concat(out.filter(w=>w.st==='closed').sort((a,b)=>a.near-b.near).slice(0,60));
 }
+// when DOC last refreshed its descriptions and times (asked once each time the app is opened)
+let WK_DOCAT=null; const wkDocAt=()=>WK_DOCAT||(WK_DOCAT=getJSON(WK_DOC+'?f=json', null, 15000).then(m=>{ const e=m.editingInfo||{}, t=e.dataLastEditDate||e.lastEditDate; return t?new Date(t).toISOString().slice(0,10):''; }).catch(()=>{ WK_DOCAT=null; return ''; }));
 // one campsite's walks: ask the sources side by side; a source that fails is noted rather than stopping the rest
 async function wkFetch(s, R){
   const err={}, grab=(k,p)=>p.catch(e=>{ err[k]=e.message||'no reply'; return null; }), nf='Name,MainTrail,Walk,Bike,DogAccess,MobilityAccess,Status,Description,WebLink,ManagedBy,DataSupplier', nw="Name IS NOT NULL AND Name <> ''";
   const nat=async()=>{ let u=WK_NAT; try{ return await wkGet(u, nw, nf, s, R); }catch(e){ if(/Invalid URL|not found|HTTP 4/i.test(e.message||'')){ u=await layerUrl(WK_NAT_ITEM); return await wkGet(u, nw, nf, s, R); } throw e; } };
-  const [doc, now, n, akl]=await Promise.all([ grab('doc', wkGet(WK_DOC,'1=1','name,introduction,difficulty,completionTime,walkingAndTrampingWebPage',s,R)),
+  const [doc, now, n, akl, docAt]=await Promise.all([ grab('doc', wkGet(WK_DOC,'1=1','name,introduction,difficulty,completionTime,walkingAndTrampingWebPage',s,R)),
     getJSON(WK_DOCNOW+'/query?f=json&where=1%3D1&outFields=EPISERVERGUID&returnGeometry=false&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&units=esriSRUnit_Meter&distance='+(R+3000)+'&geometry='+(+s.lon).toFixed(5)+','+(+s.lat).toFixed(5), null, 15000).then(j=>{ const a=(j.features||[]).map(f=>String(f.attributes.EPISERVERGUID||'').replace(/[^0-9a-f]/gi,'').toLowerCase()); return a.length?a:null; }).catch(()=>null),
-    grab('nat', nat()), inAkl(s)?grab('akl', wkGet(WK_AKL,"TRACKNAME IS NOT NULL AND TRACKNAME <> '' AND STATUS NOT IN ('Proposed','New Track','Permanent')",'TRACKNAME,CONDITIONSOFUSE,STATUS,WEBLINK,KAURIDIEBACK_TRACK',s,R)):Promise.resolve(null) ]);
+    grab('nat', nat()), inAkl(s)?grab('akl', wkGet(WK_AKL,"TRACKNAME IS NOT NULL AND TRACKNAME <> '' AND STATUS NOT IN ('Proposed','New Track','Permanent')",'TRACKNAME,CONDITIONSOFUSE,STATUS,WEBLINK,KAURIDIEBACK_TRACK',s,R)):Promise.resolve(null), wkDocAt() ]);
   if(!doc && !n && !akl) throw new Error(err.nat||err.doc||'no reply');
-  return {v:1, at:Date.now(), R, walks:wkBuild(s,{doc, now, nat:n, akl}), err:Object.keys(err).length?err:undefined};
+  return {v:1, at:Date.now(), R, docAt:docAt||undefined, walks:wkBuild(s,{doc, now, nat:n, akl}), err:Object.keys(err).length?err:undefined};
 }
 // ----- keeping each campsite's walks on this phone -----
 const WK_V=1, WK_FRESH=20*3600e3, WKM={}, WKP={}, WKX={}, WKT={}, WKTRY={};   // WKM: lists in memory · WKP: look-ups under way · WKX: places that aren't campsites · WKT: terrain tiles
@@ -6257,9 +6259,9 @@ function wkView(id, k, ctx, fromList, V0){ const s=wkSite(id), c=WKM[id], w=c&&c
   // "Head north" for each way from camp; two that share a bearing are told apart by their length
   const where=shut||!w.ends?[]:w.ends.map((e,i)=>[i,'Head '+head(i),e.m]).concat(Math.abs(w.m-w.ends[0].m)>250?[[-1,'Whole track',w.m]]:[]); let hFail=false;
   const draw=()=>{ if(!live()) return; const f=wkFig(w,V), F=f.full, Y=f.W, st=f.st, t=ctx&&ctx.tid?S.trips.find(x=>x.id===ctx.tid):trip(), ds=t?wkDays(t,id):[], opts=shut||w.kind==='loop'||F<1600?[]:[1000,2000,3000,5000,8000,12000].filter(x=>x<F-350).concat([0]);
-    const facts=[w.g!=null?'Graded '+WK_GR[w.g].toLowerCase()+(w.src==='doc'?' by DOC':''):'', wkDoc(w)?'DOC says '+esc(wkDoc(w)):'', wkNear(w,s)==='at camp'?'The track passes the campsite':wkNear(w,s)==='right here'?'':esc(wkNear(w,s)[0].toUpperCase()+wkNear(w,s).slice(1))].filter(Boolean);
+    const facts=[w.g!=null?'Graded '+WK_GR[w.g].toLowerCase()+(w.src==='doc'?' by DOC':''):'', wkDoc(w)?'DOC says '+esc(wkDoc(w)):'', wkNear(w,s)==='at camp'?'The track passes the campsite':wkNear(w,s)==='right here'?'':esc(wkNear(w,s)[0].toUpperCase()+wkNear(w,s).slice(1)), w.src==='doc'&&c.docAt?'DOC last updated its description and time in '+new Date(c.docAt+'T12:00:00').toLocaleDateString('en-NZ',{month:'long', year:'numeric'}):''].filter(Boolean);
     const dog={off:'Dogs allowed off the lead',lead:'Dogs allowed on a lead',times:'Dogs allowed at some times only',permit:'Dogs need a permit',no:'No dogs'}[w.dog], cards=[];
-    if(shut) cards.push(`<b>Closed.</b> ${esc(w.stTxt||'')}${/[.!?]$/.test(w.stTxt||'')?'':'.'}`);
+    if(shut) cards.push(`<b>${esc(/^(?:Closed|Permanently|Temporarily)/.test(w.stTxt||'')?w.stTxt:'Closed')}.</b>${/^(?:Closed|Permanently|Temporarily)/.test(w.stTxt||'')||!w.stTxt?'':' '+esc(w.stTxt)+'.'}`);
     else if(w.st==='part') cards.push(w.src==='doc'&&/note/.test(w.stTxt||'')?'<b>Read DOC’s note above</b> before you choose this one.':`<b>Part of this track is closed.</b> ${w.src==='akl'?'Only the open part is shown.':'Check which part before you go.'}`);
     else if(w.stTxt) cards.push(esc(w.stTxt)+'.');
     if(w.odd===2) cards.push('<b>DOC’s time is much longer than this line would take.</b> DOC’s map may only show part of the track, so go by DOC’s time and check its page.'); else if(w.odd) cards.push(`<b>DOC’s time doesn’t fit the map line.</b> One of them may be out of date${/end/.test(w.intro||'')?'':', or only part of the track is open'}. Check DOC’s page.`);
@@ -6330,7 +6332,8 @@ function wkDraw(){ wkLayer.clearLayers(); const s=WKL.id&&wkSite(WKL.id), c=s&&W
   $('wkPillGo').textContent=sel?sel.name+', details':(open.length===1?'1 walk':open.length+' walks')+' near '+wkPlace(s); wkPill.classList.add('show'); }
 function wkMap(id, k, V, ctx){ const s=wkSite(id), c=WKM[id]; if(!s||!c) return; map.closePopup(); WKL.id=id; WKL.k=k||null; WKL.v=V||null; WKL.ctx=ctx||null; wkDraw(); if(COMPACT) closeSheet();
   const w=k&&c.walks.find(x=>x.k===k), B=L.latLngBounds([[s.lat,s.lon]]); (w?[w]:wkOpenOnes(c).filter(x=>x.near<4000 && x.m<12000).slice(0,8)).forEach(x=>x.path.forEach(p=>B.extend(p)));
-  const fit=w?L.latLngBounds(V?wkTake(w,V).r.track:w.path):B; map.fitBounds(fit, COMPACT?{paddingTopLeft:[60,116], paddingBottomRight:[24,40], maxZoom:16}:{padding:[60,60], maxZoom:15}); }
+  const fit=w?L.latLngBounds(V?wkTake(w,V).r.track:w.path):B; map.fitBounds(fit, COMPACT?{paddingTopLeft:[60,116], paddingBottomRight:[24,40], maxZoom:16}:{padding:[60,60], maxZoom:15});
+  if(!w) toast((wkShut(c).length?'Orange dashes are open, red dots are closed. ':'')+'Tap a track to see its details.', 5000); }
 // the button in a campsite's popup, filled in once the walks are known
 const wkPopBtn=s=>{ const c=WKM[s.id], n=c?wkOpenOnes(c).length:0; return `<button type="button" class="wkpb" data-pa="walks">${wkTri('')}<span><b>${c?(n?n+(n===1?' walk':' walks')+' near here':'Walks near here'):'Walks near here'}</b><small>${c?(n?esc(wkNames(c,3)):'None open within '+Math.round(c.R/1000)+' km. Tap to look further out.'):S.set.wkOff?'Tap to see them':navigator.onLine===false?'Needs signal the first time':'Looking them up…'}</small></span></button>`; };
 map.on('popupopen', e=>{ const el=e.popup.getElement(), box=el&&el.querySelector('[data-sid]'), s=box&&BYID[box.dataset.sid]; if(!s || S.set.wkOff) return; clearTimeout(WKL.t);
