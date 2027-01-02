@@ -6083,8 +6083,9 @@ const wkLen=lines=>lines.reduce((s,l)=>s+cumDist(l).pop(),0);
 function wkTimes(t){ return String(t||'').toLowerCase().replace(/[\u2013\u2014]/g,'-').replace(/\bhalf an? hour/g,'30 min').split(/\||;|,(?!\s*\d+\s*(?:min|m\b))|\bor\b(?=\s*\d.*(?:hr|hour|min|day))|:(?=\s*\d)/).filter(x=>/\d/.test(x)&&/hr|hour|min|day/.test(x)).map(g=>{
     const f=u=>{ const m=g.match(new RegExp('([\\d.]+)(?:\\s*(?:'+u+')?\\s*(?:-|to|or)\\s*([\\d.]+))?\\s*\\+?\\s*(?:'+u+')')); return m?(+m[2]||+m[1]):0; }, h=f('days?')*6+f('hrs?|hours?')+f('mins?|minutes?')/60;
     return {h, way:/one[ -]way/.test(g)?1:/return|loop|circuit|complete|round/.test(g)?2:0, part:/(?:hrs?|hours?|mins?|minutes?)\.?\s*\(?(?:one way |return )?to (?!\d)/.test(g)}; }).filter(x=>x.h>0); }
-// does DOC's time fit its map line? Faster than anyone walks means one of them is wrong or out of date
-const wkOdd=w=>{ const a=wkTimes(w.time).filter(x=>!x.part).sort((x,y)=>y.h-x.h)[0]; if(!a) return false; const m=w.kind==='loop'||a.way!==2?w.m+(w.open||0):w.m*2; return m/1000/a.h>(m>1500?6.5:7.5); };
+// does DOC's time fit its map line? 1 = faster than anyone walks (one of them is out of date), 2 = far too slow (the map only shows part of the track)
+const wkOdd=w=>{ const a=wkTimes(w.time).filter(x=>!x.part).sort((x,y)=>y.h-x.h)[0]; if(!a) return 0; const loop=w.kind==='loop', one=w.m+(w.open||0);
+  if((loop||a.way!==2?one:w.m*2)/1000/a.h>(one>1500?6.5:7.5)) return 1; return a.h>=1 && a.h<=12 && w.kind!=='net' && (loop||a.way===1?one:w.m*2)/1000/a.h<0.6 ? 2 : 0; };
 const WK_STOP=/^(?:tracks?|walks?|walkways?|routes?|the|and|loop|circuit|trails?|from|path|nature|short|mountain|bike|mtb)$/, wkWords=n=>new Set(String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2 && !WK_STOP.test(x)));
 const wkSame=(a,b)=>{ const A=wkWords(a), B=wkWords(b); if(!A.size||!B.size) return a.toLowerCase()===b.toLowerCase(); let n=0; A.forEach(x=>{ if(B.has(x)) n++; }); return n/Math.min(A.size,B.size)>=0.67; };
 const WK_LOOP=/\b(?:loops?|circuit|circular|round trip|round the)\b/i, wkLoopy=w=>WK_LOOP.test(w.name)||WK_LOOP.test(w.time||'')?2:WK_LOOP.test(w.intro||'')?1:0;
@@ -6103,7 +6104,7 @@ function wkBuild(s, raw){
   const now=raw.now ? new Set(raw.now) : null;
   (raw.doc||[]).forEach(f=>{ const p=f.properties||{}, l=wkLines(f.geometry), gid=(String(p.walkingAndTrampingWebPage||'').match(/link\/([0-9a-f]{32})/i)||[])[1]; if(!l.length || (now && gid && !now.has(gid.toLowerCase()))) return;
     const g=String(p.difficulty||'').split(',').map(x=>WK_GR.indexOf(x.trim())).filter(x=>x>=0);
-    const w=push({k:'doc:'+(gid||p.name), src:'doc', by:'DOC', name:wkName(p.name), intro:String(p.introduction||'').trim(), time:String(p.completionTime||'').trim(), link:p.walkingAndTrampingWebPage||'', g:g.length?Math.max(...g):null, st:'open'}, l); if(w){ w.odd=wkOdd(w)?1:undefined; lay(main, w._id, [w.path]); lay(all, w._id, l); } });
+    const w=push({k:'doc:'+(gid||p.name), src:'doc', by:'DOC', name:wkName(p.name), intro:String(p.introduction||'').trim(), time:String(p.completionTime||'').trim(), link:p.walkingAndTrampingWebPage||'', g:g.length?Math.max(...g):null, st:'open'}, l); if(w){ w.odd=wkOdd(w)||undefined; lay(main, w._id, [w.path]); lay(all, w._id, l); } });
   const docN=out.length;
   out.forEach(w=>{ const i=w.intro||'', c=(i.match(/[^.!]+/g)||[]).find(x=>/\bis (?:currently |temporarily )?closed\b/i.test(x)); if(c && !/\b(?:section|part|end|cave|between|from \d)\b/i.test(c)){ w.st='closed'; w.stTxt='DOC’s description says it is closed. It may have reopened, so check DOC’s page'; } else if(c || /\bcurrently ends\b|badly damaged/i.test(i)){ w.st='part'; w.stTxt='Read DOC’s note first'; } });
   // Auckland Council: only the open parts of a track are offered as a walk
@@ -6161,7 +6162,7 @@ async function wkAsk(s, cb, o){ o=o||{}; cb=cb||(()=>{}); const id=s.id, R=Math.
   try{ const n=await (WKP[id+R]=WKP[id+R]||wkFetch(s, R).finally(()=>{ delete WKP[id+R]; }));
     if(n.err && c && !c.err && c.R>=R){ cb(c, 'part'); return c; }
     // climbs already worked out carry over when the track hasn't changed
-    if(c){ const was={}; c.walks.forEach(w=>was[w.k]=w); n.walks.forEach(w=>{ const p=was[w.k]; if(!p || Math.abs((p.m0||p.m)-w.m)>30) return; if(p.h && !w.h) w.h=p.h; if(p.join===2){ ['path','m','m0','join'].forEach(k=>w[k]=p[k]); delete w.open; } (w.ends||[]).forEach((e,i)=>{ const q=(p.ends||[])[i]; if(q && q.h && Math.abs(q.m-e.m)<30) e.h=q.h; }); }); }
+    if(c){ const was={}; c.walks.forEach(w=>was[w.k]=w); n.walks.forEach(w=>{ const p=was[w.k]; if(!p || Math.abs((p.m0||p.m)-w.m)>30) return; if(p.h && !w.h) w.h=p.h; if(p.join===2){ ['path','m','m0','join'].forEach(k=>w[k]=p[k]); delete w.open; } (w.ends||[]).forEach((e,i)=>{ const q=(p.ends||[])[i]; if(q && q.h && Math.abs(q.m-e.m)<30) e.h=q.h; }); if(w.ends && p.ends && w.ends.length===p.ends.length && p.pick!=null) w.pick=p.pick; }); }
     WKM[id]=n; wkWrite(id); cb(n, n.err?'part':''); return n; }
   catch(e){ cb(c, c?'old':'fail'); return c; } }
 // heights from terrain tiles (about 30 m detail, a few small pictures for a whole area); 13 gives finer detail for a walk being saved
@@ -6177,9 +6178,11 @@ async function wkTerr(pts, z){ z=z||12; const N=Math.pow(2,z)*256; if(Object.key
 // kept with the line they belong to (the whole track, or one way from camp); for a very long track, the first 16 km unless all of it is asked for
 async function wkHeights(b, all){ const d=cumDist(b.path), L=d[d.length-1], T=all?L:Math.min(L,16000); if(b.h && b.h.s*(b.h.h.length-1)>=T-5) return b.h;
   const sp=samplePts(T<L?pathBetween(b.path, d, 0, T):b.path, Math.min(400, Math.max(12, Math.round(T/25)+1))), h=await wkTerr(sp.pts); return b.h={s:+sp.step.toFixed(2), h:h.map(x=>Math.round(x))}; }
+// a track that passes the camp: the way that climbs is usually the way to the lookout, so start with that one (otherwise the longest)
+async function wkPick(w){ if(!w.ends || w.ends.length<2 || w.pick!=null) return; const h=await wkTerr([w.ends[0].path[0]].concat(w.ends.map(e=>e.path[e.path.length-1]))), up=h.slice(1).map(x=>x-h[0]), best=up.indexOf(Math.max(...up)); w.pick=up[best]-up[0]>=40?best:0; }
 // the climbs for the first walks on a list, one at a time; tell shows each as it arrives
 async function wkFill(id, n, tell){ const c=await wkRead(id); if(!c || navigator.onLine===false) return; let did=0, bad=0;
-  for(const w of wkOpenOnes(c).slice(0,n)){ const b=wkBase(w, wkDef(w)); if(b.h) continue; if(WKM[id]!==c) return; try{ await wkHeights(b); did++; if(tell) tell(w); }catch(e){ if(++bad>2) break; } }
+  for(const w of wkOpenOnes(c).slice(0,n)){ if(wkBase(w, wkDef(w)).h && (w.pick!=null || !w.ends || w.ends.length<2)) continue; if(WKM[id]!==c) return; try{ await wkPick(w); await wkHeights(wkBase(w, wkDef(w))); did++; if(tell) tell(w); }catch(e){ if(++bad>2) break; } }
   if(did) wkWrite(id); }
 // campsites on a trip are looked up ahead of time, so their walks are there with no signal; open or closed is checked again as the trip gets close
 const wkTripIds=t=>[...new Set(t.list.concat(t.days.map(d=>d.stay)).filter(id=>id && BYID[id]))];
@@ -6201,14 +6204,14 @@ const wkNear=(w,s)=>{ const to=s.spot?'here':'camp'; return w.near<=250?(s.spot?
 const wkDoc=w=>w.time?w.time.replace(/\s+/g,' ').trim()+(w.time.length>=50?'…':''):'', wkWind=(a,b)=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(((Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180), b[0]-a[0])*180/Math.PI)+360)%360/45)%8];
 const wkTri=(n,cls)=>`<span class="tmk wktri${cls?' '+cls:''}" aria-hidden="true"><svg viewBox="0 0 34 32"><path d="M17 3 L31 29 H3 Z"/></svg><b>${n}</b></span>`;
 // how a walk is shown to begin with: from camp if the track passes it, and only the first part of a long one
-const wkBase=(w,o)=>o && o.end!=null && w.ends && w.ends[o.end] || w, wkPart=()=>({adult:5000, teen:5000, child:3000, young:2000}[wkYoung().k]||3000), wkWay=w=>w.ends?w.ends[0].m:w.m, wkLong=w=>w.kind!=='loop' && wkWay(w)>wkPart()*2;
-const wkDef=w=>({end:w.ends?0:null, far:wkLong(w)?wkPart():0, back:w.kind!=='loop', bike:!!w.ride});
+const wkBase=(w,o)=>o && o.end!=null && w.ends && w.ends[o.end] || w, wkPart=()=>({adult:5000, teen:5000, child:3000, young:2000}[wkYoung().k]||3000), wkWay=w=>w.ends?w.ends[w.pick||0].m:w.m, wkLong=w=>w.kind!=='loop' && wkWay(w)>wkPart()*2;
+const wkDef=w=>({end:w.ends?w.pick||0:null, far:wkLong(w)?wkPart():0, back:w.kind!=='loop', bike:!!w.ride});
 // a stand-in route for any stretch of a walk, so the app's own times, grades and height chart can be used on it
 function wkTake(w, o){ o=o||wkDef(w); const b=wkBase(w,o), d=cumDist(b.path), L=d[d.length-1], far=o.far && o.far<L?o.far:L, path=far<L?pathBetween(b.path, d, 0, far):b.path, r={id:'wk-view', name:w.name, track:path, back:!!o.back, mode:o.bike?'bike':'walk', rider:o.bike&&wkYoung().k!=='adult'?'kids':undefined, ele:null};
   if(b.h && b.h.s*(b.h.h.length-1)>=far-5){ const H=b.h.h, n=Math.min(400, Math.max(12, Math.round(far/25)+1)), st=far/(n-1), h=[]; for(let i=0;i<n;i++){ const x=i*st/b.h.s, j=Math.max(0,Math.min(H.length-2,Math.floor(x))), f=Math.max(0,Math.min(1,x-j)); h.push(+(H[j]*(1-f)+H[j+1]*f).toFixed(1)); } r.ele={step:+st.toFixed(2), h, src:'Mapzen terrain tiles', at:today()}; }
   return {r, len:far, full:L}; }
 const wkFig=(w,o)=>{ const x=wkTake(w,o), wi=walkInfo(x.r, {young:wkYoung().k}); return Object.assign(x, wi); };
-const wkBadges=w=>[w.st==='part'?`<span class="wkb part">${w.src==='doc'&&/note/.test(w.stTxt||'')?'Read the note':'Part closed'}</span>`:'', w.ride?'<span class="wkb">Bike trail</span>':w.bike!=null&&w.bike<=3?'<span class="wkb">Bikes too</span>':'', w.easy?'<span class="wkb">Buggy friendly</span>':''].join('');
+const wkBadges=w=>[w.st==='part'?`<span class="wkb part">${w.src==='doc'&&/note/.test(w.stTxt||'')?'Read the note':'Part closed'}</span>`:'', w.ride?'<span class="wkb">Bike trail</span>':w.bike!=null&&w.bike<=3?'<span class="wkb">Bikes too</span>':'', w.easy?'<span class="wkb">Buggy friendly</span>':'', w.odd?'<span class="wkb part">Check the distance</span>':''].join('');
 function wkOn(k){ const t=trip(); if(!t) return ''; const ids=S.routes.filter(r=>r.wk&&r.wk.k===k).map(r=>r.id), on=t.days.map((d,i)=>d.walks.some(x=>ids.includes(x))?i+1:0).filter(Boolean); return on.length?'Day '+on.join(', '):''; }
 function wkRowIn(w, n, s){ const shut=w.st==='closed', long=!shut&&wkLong(w), f=!shut&&wkBase(w,wkDef(w)).h?wkFig(w):null, on=wkOn(w.k), way=wkWay(w);
   const size=shut?wkKm(w.m):w.kind==='loop'?wkKm(wkSum(w))+' loop':long?wkKm(way)+(way>25000?' long':' each way'):w.kind==='net'&&w.tot>w.m*1.5?wkKm(w.tot)+' of tracks':wkKm(way*2)+' there and back';
@@ -6259,14 +6262,14 @@ function wkView(id, k, ctx, fromList, V0){ const s=wkSite(id), c=WKM[id], w=c&&c
     if(shut) cards.push(`<b>Closed.</b> ${esc(w.stTxt||'')}${/[.!?]$/.test(w.stTxt||'')?'':'.'}`);
     else if(w.st==='part') cards.push(w.src==='doc'&&/note/.test(w.stTxt||'')?'<b>Read DOC’s note above</b> before you choose this one.':`<b>Part of this track is closed.</b> ${w.src==='akl'?'Only the open part is shown.':'Check which part before you go.'}`);
     else if(w.stTxt) cards.push(esc(w.stTxt)+'.');
-    if(w.odd) cards.push(`<b>DOC’s time doesn’t fit the map line.</b> One of them may be out of date${/end/.test(w.intro||'')?'':', or only part of the track is open'}. Check DOC’s page.`);
+    if(w.odd===2) cards.push('<b>DOC’s time is much longer than this line would take.</b> DOC’s map may only show part of the track, so go by DOC’s time and check its page.'); else if(w.odd) cards.push(`<b>DOC’s time doesn’t fit the map line.</b> One of them may be out of date${/end/.test(w.intro||'')?'':', or only part of the track is open'}. Check DOC’s page.`);
     if(w.open) cards.push(`~This is a loop, but the map leaves out about ${wkKm(w.open)} between its two ends. Allow extra time, or follow the signs back to the start.`);
     if(w.join===2) cards.push('~DOC’s map leaves out the last part of this loop, so the line follows the nearest path or road back to the start.');
     if(w.kind==='net') cards.push(`~Several tracks join up here, ${wkKm(w.tot)} in all. The line is the longest way through.`);
     const who=V.bike?(Y.k==='kids'?'for kids on bikes':'by bike'):{adult:'for an adult', teen:'for a teen', child:'for a child', young:'for a young child'}[Y.k]||'', tile=(b,x,col)=>`<div><b${col?` style="color:${col}"`:''}>${b}</b>${x}</div>`, GC={'#2E7D32':'#8BD08F','#B8860B':'#F4C542','#E65100':'#FFA45C','#B00000':'#FF9C8F','#6A1B9A':'#D9A8F0'};
     $('wkOne').innerHTML=`${w.intro?`<p class="wkp">${esc(w.intro)}</p>`:''}${cards.map(x=>x[0]==='~'?`<div class="card">${x.slice(1)}</div>`:`<div class="card warn">${x}</div>`).join('')}
 ${shut?'':`      <div class="stats wkst">${tile(f.lg.km<10?f.lg.km.toFixed(1):Math.round(f.lg.km),'km'+(f.r.back?' there and back':w.kind==='loop'?' loop':''))}${tile(st?f.lg.up:hFail?'?':'…','m climb')}${tile(hrsTxt(f.w.hrs),who+(st?'':', if flat'))}${tile(st?f.w.g[0]:hFail?'?':'…',who,st?GC[f.w.g[1]]:'')}</div>
-      ${where.length?`<h4 class="wkq">From camp, which way?</h4><div class="wkc">${where.map(x=>`<button type="button" class="${(V.end==null?-1:V.end)===x[0]?'on':''}" data-wd="${x[0]}" aria-pressed="${(V.end==null?-1:V.end)===x[0]}"><b>${esc(x[1])}</b><small>${wkKm(x[2])}</small></button>`).join('')}</div>`:''}
+      ${where.length>1?`<h4 class="wkq">${s.spot?'Which way?':'From camp, which way?'}</h4><div class="wkc">${where.map(x=>`<button type="button" class="${(V.end==null?-1:V.end)===x[0]?'on':''}" data-wd="${x[0]}" aria-pressed="${(V.end==null?-1:V.end)===x[0]}"><b>${esc(x[1])}</b><small>${wkKm(x[2])}</small></button>`).join('')}</div>`:''}
       ${opts.length?`<h4 class="wkq">How far before you turn back?</h4><div class="wkc">${opts.map(x=>{ const g=wkFig(w, Object.assign({}, V, {far:x})), on=(V.far||0)===x; return `<button type="button" class="${on?'on':''}" data-wf="${x}" aria-pressed="${on}"><b>${x?x/1000+'&nbsp;km':'The end, '+wkKm(F).replace(' ','&nbsp;')}</b><small${g.st&&!on?` style="color:${g.w.g[1]}"`:''}>${g.st?g.w.g[0]:hrsTxt(g.w.hrs)}</small></button>`; }).join('')}</div>`:''}
       ${w.kind==='loop'?'':`<div class="wkc two"><button type="button" class="${V.back?'on':''}" data-wb="1" aria-pressed="${V.back}"><b>There and back</b></button><button type="button" class="${V.back?'':'on'}" data-wb="0" aria-pressed="${!V.back}"><b>One way</b></button></div>`}
       ${st?profileSvg(f.r, st):hFail?'<div class="hint">The climb couldn’t be worked out'+(navigator.onLine===false?' without signal':'')+', so times are for flat ground.</div>':'<div class="hint">Working out the climb…</div>'}
@@ -6276,7 +6279,7 @@ ${shut?'':`      <div class="stats wkst">${tile(f.lg.km<10?f.lg.km.toFixed(1):Ma
       <div class="hint">${wkCredit(c)}</div>
       ${shut?'':`<div class="wkadd">${ds.length?`<select id="wkDay" aria-label="Which day">${ds.map(x=>`<option value="${x.i}"${x.sel?' selected':''}>${esc(x.t)}</option>`).join('')}<option value="-1">No day yet, just save it</option></select>`:''}<button class="btn tnextbtn" type="button" id="wkAdd">${ds.length?'Add to this day':'Save this walk'}</button></div>`}`;
     if(st){ const sv=$('wkOne').querySelector('svg.prof'); if(sv) bindProfile(sv, f.r, st); }
-    $('wkOne').querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ V.end=+b.dataset.wd<0?null:+b.dataset.wd; const F=len(); V.far=F>wkPart()*2?(V.far&&V.far<F-350?V.far:wkPart()):0; draw(); climb(); });
+    $('wkOne').querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{ V.set=1; V.end=+b.dataset.wd<0?null:+b.dataset.wd; const F=len(); V.far=F>wkPart()*2?(V.far&&V.far<F-350?V.far:wkPart()):0; draw(); climb(); });
     $('wkOne').querySelectorAll('[data-wf]').forEach(b=>b.onclick=()=>{ V.far=+b.dataset.wf; draw(); climb(); });
     $('wkOne').querySelectorAll('[data-wb]').forEach(b=>b.onclick=()=>{ V.back=b.dataset.wb==='1'; draw(); });
     $('wkShow').onclick=()=>{ closeModal(); wkMap(id, k, V, ctx); };
@@ -6289,6 +6292,7 @@ ${shut?'':`      <div class="stats wkst">${tile(f.lg.km<10?f.lg.km.toFixed(1):Ma
   (async()=>{ let ch=false;
     // a loop the map leaves open: follow the nearest path or road round to the start
     if(w.open && !shut && navigator.onLine!==false){ try{ const q=await routeSeg(w.path[w.path.length-1], w.path[0], 'walk'), ql=cumDist(q).pop(); if(ql<Math.max(w.open*2.2, w.open+500) && ql<w.m){ w.m0=w.m; w.path=w.path.concat(q.slice(1).map(p=>[p[0],p[1]])); w.m=Math.round(cumDist(w.path).pop()); w.tot=Math.max(w.tot,w.m); delete w.open; delete w.h; w.join=2; ch=true; } }catch(e){} }
+    if(!V.set && !V0 && w.ends && w.pick==null){ try{ await wkPick(w); ch=true; if(!V.set) Object.assign(V, wkDef(w)); }catch(e){} }
     if(ch){ wkWrite(id); if(WKL.id===id) wkDraw(); draw(); } climb(); })(); }
 // the trip's days for the picker, with the best one for this campsite chosen: a full day there with nothing planned yet
 function wkDays(t, id){ const n=t.days.length, D=t.days.map((d,i)=>{ const here=d.stay===id&&i<n-1, was=i>0&&t.days[i-1].stay===id; return {i, t:'Day '+(i+1)+(t.from?', '+new Date(dayDate(t,i)+'T12:00:00').toLocaleDateString('en-NZ',{weekday:'short'}):''), sc:(here&&was?4:here||was?2:0)+(here||was?(d.walks.length?0:1):0)}; });
